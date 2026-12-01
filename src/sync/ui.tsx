@@ -98,13 +98,13 @@ export function ShareLinkHandler() {
   useEffect(() => {
     const check = () => {
       const params = new URLSearchParams(location.hash.slice(1));
-      // Every view link opens as a map preview: #show= ones, and older #share= links with no
-      // edit secret. Edit and device links grant write access, so they get a confirmation page.
-      const show = params.get("show") ?? params.get("share");
+      // View and edit links open as a map preview (the preview says when you can edit). Device
+      // links give access to everything, so they keep their own warning page.
+      const show = params.get("share");
       if (show !== null) {
         const link = parseShareLink(show);
-        if (link && !link.editSecret) {
-          openPreview({ id: link.id, key: link.key });
+        if (link) {
+          openPreview(link);
           updateRoute({ page: "preview" }, true);
           return;
         }

@@ -6,7 +6,7 @@ import { itemStore } from "../caches/indexeddb";
 import { ItemKind, Tag, hasKeys } from "../caches/schema";
 import { useParams, useRouteUpdater } from "../routing/router";
 import { deleteSharedTag, syncEngine } from "../sync";
-import { previewUrl, shareUrl } from "../sync/links";
+import { shareUrl } from "../sync/links";
 import { isEditable, isViewOnly } from "../sync/items";
 import { LinkActions, SmallButton, SyncStatus, TagBadge, tagName } from "../sync/ui";
 
@@ -33,9 +33,9 @@ function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: stri
 
 export function ShareLinks({ tag, itemCount }: { tag: Tag & { key: string }; itemCount: number }) {
   const title = tagName(tag);
-  // View links always open as a preview on the recipient's map.
+  // Share links open as a preview on the recipient's map.
   const single = itemCount === 1;
-  const viewUrl = previewUrl(tag, location.origin);
+  const viewUrl = shareUrl({ id: tag.id, key: tag.key }, location.origin);
   return (
     <div className="flex flex-col gap-3">
       <div>

@@ -1,5 +1,5 @@
 /**
- * Previewing a shared link (#show=...): the items are fetched and decrypted, drawn on the map in
+ * Previewing a share link (#share=..., view or edit): the items are fetched and decrypted, drawn on the map in
  * a temporary layer and zoomed to, without saving anything. "Add to my map" subscribes as usual.
  */
 

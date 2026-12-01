@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Section from "./Section";
-import { itemStore, tileDb } from "../caches/indexeddb";
+import { itemStore } from "../caches/indexeddb";
 import { useRouteUpdater } from "../routing/router";
-import { syncEngine } from "../sync";
+import { DEAD_LINK, joinSharedLink, syncEngine } from "../sync";
 import { connectDevice } from "../sync/devices";
 import { SmallButton, tagName, usePendingShare } from "../sync/ui";
 import { AllDataWarning } from "./DevicesSection";
 
-const DEAD_LINK = "This link doesn't work any more. It may have been deleted, or its links replaced.";
 
 export default function JoinSection() {
   const [link, clearLink] = usePendingShare();
@@ -38,22 +37,10 @@ export default function JoinSection() {
   const join = async () => {
     if (!valid) return;
     setState({ busy: true });
-    const hadIt = !!existing;
     try {
-      const tag = await itemStore.joinShared(valid);
-      const result = await syncEngine.syncCollection(tag.id);
-      if (result.status === "gone") {
-        if (hadIt) {
-          // A bad edit link for a tag we can already view: keep the view access.
-          await tileDb.tags.update(tag.id, { editSecret: undefined, status: "ok", error: undefined });
-          await syncEngine.syncCollection(tag.id);
-        } else {
-          await itemStore.deleteTag(tag.id, { keepItems: false });
-        }
-        setState({ busy: false, error: DEAD_LINK });
-        return;
-      }
-      done(`tag/${tag.id}`);
+      const result = await joinSharedLink(valid);
+      if ("error" in result) return setState({ busy: false, error: result.error });
+      done(`tag/${result.tagId}`);
     } catch (e) {
       setState({ busy: false, error: (e as Error).message });
     }
