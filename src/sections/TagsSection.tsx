@@ -58,7 +58,7 @@ export default function TagsSection() {
   };
 
   return (
-    <Section closable exact page="tags" title="Sync">
+    <Section closable exact page="tags" title="Sync & Sharing">
       <div className="mt-2">
         <DeviceSync />
       </div>
