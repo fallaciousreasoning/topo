@@ -35,6 +35,7 @@ import TrackSection from "./sections/TrackSection";
 import PointsSection from "./sections/PointsSection";
 import PointSection from "./sections/PointSection";
 import DownloadsSection from "./sections/DownloadsSection";
+import AboutSection from "./sections/AboutSection";
 import TagsSection from "./sections/TagsSection";
 import TagSection from "./sections/TagSection";
 import JoinSection from "./sections/JoinSection";
@@ -180,6 +181,7 @@ export default function TopoMap() {
         <TagSection />
         <JoinSection />
         <PreviewSection />
+        <AboutSection />
       </SectionContainer>
 
       <PositionSyncer />
