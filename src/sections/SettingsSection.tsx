@@ -93,12 +93,13 @@ export default function SettingsSection() {
     }
 
     const handleExport = async () => {
-        const [tracks, points] = await Promise.all([db.getTracks(), db.getPoints()])
+        const [tracks, points, tags] = await Promise.all([db.getTracks(), db.getPoints(), db.getTags()])
         if (tracks.length === 0 && points.length === 0) {
             alert('No tracks or points to export.')
             return
         }
-        downloadGPX(exportGPX(tracks, points))
+        const names = new Map(tags.filter(t => !t.everything).map(t => [t.id, t.name]))
+        downloadGPX(exportGPX(tracks, points, id => names.get(id)))
     }
 
     return <Section page="settings" exact closable title="Settings">

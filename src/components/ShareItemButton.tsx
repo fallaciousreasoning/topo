@@ -6,9 +6,9 @@ import { useRouteUpdater } from "../routing/router";
 import { syncEngine } from "../sync";
 
 /**
- * Shares a single track or point: puts it in its own collection (named after it, reused on
- * later clicks), uploads it so the link works straight away, and opens the collection page
- * with its view/edit links and QR codes.
+ * Shares a single track or point: gives it its own shared tag (named after it, reused on later
+ * clicks), uploads it so the link works straight away, and opens the tag page with its view/edit
+ * links and QR codes.
  */
 export default function ShareItemButton({ kind, id, name }: { kind: ItemKind; id: number; name: string }) {
   const updateRoute = useRouteUpdater();
@@ -18,10 +18,10 @@ export default function ShareItemButton({ kind, id, name }: { kind: ItemKind; id
     if (busy) return;
     setBusy(true);
     try {
-      const collection = await itemStore.shareItem(kind, id, name);
-      // If this fails (e.g. offline) the collection page says so, and it uploads on the next sync.
-      await syncEngine.syncCollection(collection.id);
-      updateRoute({ page: `collection/${collection.id}` });
+      const tag = await itemStore.shareItem(kind, id, name);
+      // If this fails (e.g. offline) the tag page says so, and it uploads on the next sync.
+      await syncEngine.syncCollection(tag.id);
+      updateRoute({ page: `tag/${tag.id}` });
     } catch (e) {
       window.alert(`Couldn't share this ${kind}: ${(e as Error).message}`);
     } finally {

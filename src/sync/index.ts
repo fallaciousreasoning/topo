@@ -1,7 +1,7 @@
 /**
  * App-wide sync: one engine, triggered on startup, when coming online or back to the tab,
  * shortly after local edits, and periodically. Does nothing (no network) until the user has
- * created or joined a collection.
+ * shared a tag or joined a shared one.
  */
 
 import { itemStore, tileDb } from "../caches/indexeddb";
@@ -40,8 +40,8 @@ export function startSync() {
   run();
 }
 
-/** Deletes a collection for everyone (editors only), keeping this device's copies of its items. */
-export async function deleteCollection(collectionId: string) {
-  await syncEngine.deleteRemote(collectionId);
-  await itemStore.leaveCollection(collectionId, { keepItems: true });
+/** Deletes a shared tag for everyone (editors only), keeping this device's copies of its items. */
+export async function deleteSharedTag(tagId: string) {
+  await syncEngine.deleteRemote(tagId);
+  await itemStore.deleteTag(tagId, { keepItems: true });
 }

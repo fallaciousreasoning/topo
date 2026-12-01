@@ -1,0 +1,239 @@
+import React, { useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import Section from "./Section";
+import Card from "../components/Card";
+import { itemStore } from "../caches/indexeddb";
+import { ItemKind, Tag, hasKeys } from "../caches/schema";
+import { useParams, useRouteUpdater } from "../routing/router";
+import { deleteSharedTag, syncEngine } from "../sync";
+import { shareUrl } from "../sync/links";
+import { isEditable, isViewOnly } from "../sync/items";
+import { LinkActions, SmallButton, SyncStatus, TagBadge, tagName } from "../sync/ui";
+
+function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: string; canRemove: boolean; tagId: string }) {
+  const updateRoute = useRouteUpdater();
+  return (
+    <li className="flex items-center gap-2 bg-white rounded shadow px-2 py-1">
+      <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: props.color ?? "#3b82f6" }} />
+      <button className="flex-1 text-left truncate" onClick={() => updateRoute({ page: `${props.kind}/${props.id}` })}>
+        {props.name}
+      </button>
+      {props.canRemove && (
+        <button
+          className="text-gray-400 hover:text-red-700 px-1"
+          title="Remove this tag"
+          onClick={() => itemStore.removeTag(props.kind, props.id, props.tagId)}
+        >
+          ×
+        </button>
+      )}
+    </li>
+  );
+}
+
+export function ShareLinks({ tag }: { tag: Tag & { key: string } }) {
+  const title = tagName(tag);
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <div className="font-medium">View link</div>
+        <p className="text-sm text-gray-600 mb-1">Anyone with this link can see these tracks and points.</p>
+        <LinkActions url={shareUrl({ id: tag.id, key: tag.key }, location.origin)} title={title} qrLabel={`QR code for the view link to ${title}`} />
+      </div>
+      {tag.editSecret && (
+        <div>
+          <div className="font-medium">Edit link</div>
+          <p className="text-sm text-gray-600 mb-1">
+            Anyone with this link can add, change and delete them. Only share it with people you trust.
+          </p>
+          <LinkActions url={shareUrl(tag, location.origin)} title={title} qrLabel={`QR code for the edit link to ${title}`} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SharingCard({ tag }: { tag: Tag }) {
+  const [busy, setBusy] = useState(false);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!hasKeys(tag)) {
+    return (
+      <Card>
+        <div className="font-medium">Sharing</div>
+        <p className="text-sm text-gray-600 mb-2">
+          Only on this device. Share it to get a link to everything with this tag, now and in future.
+        </p>
+        <SmallButton
+          disabled={busy}
+          onClick={() => run(async () => {
+            await itemStore.setShared(tag.id, true);
+            await syncEngine.syncCollection(tag.id);
+          })}
+        >
+          {busy ? "Sharing…" : "Share this tag"}
+        </SmallButton>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <div className="flex items-center gap-2">
+        <span className="font-medium flex-1">Sharing</span>
+        <TagBadge tag={tag} />
+      </div>
+      <div className="flex items-center gap-2 text-sm mt-1">
+        <span className="flex-1">
+          <SyncStatus tag={tag} />
+        </span>
+        {tag.shared && tag.status !== "gone" && (
+          <SmallButton variant="plain" disabled={busy} onClick={() => run(() => syncEngine.syncCollection(tag.id))}>
+            {busy ? "Syncing…" : "Sync now"}
+          </SmallButton>
+        )}
+      </div>
+      {tag.status !== "gone" && (
+        <label className="flex items-center gap-2 text-sm mt-2">
+          <input
+            type="checkbox"
+            checked={tag.shared}
+            onChange={(e) => run(async () => {
+              await itemStore.setShared(tag.id, e.target.checked);
+              if (e.target.checked) await syncEngine.syncCollection(tag.id);
+            })}
+          />
+          Sync on this device
+        </label>
+      )}
+      {!tag.shared && tag.status !== "gone" && (
+        <p className="text-xs text-gray-500 mt-1">
+          Paused here. The links still work for everyone else, and your changes will sync when you turn this back on.
+        </p>
+      )}
+      {isViewOnly(tag) && tag.status !== "gone" && (
+        <p className="text-sm text-gray-600 mt-2">
+          You can view this tag. If you edit one of its tracks or points, you get your own copy and the original keeps
+          updating.
+        </p>
+      )}
+      {tag.status !== "gone" && (
+        <div className="mt-3">
+          <ShareLinks tag={tag} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export default function TagSection() {
+  const params = useParams();
+  const updateRoute = useRouteUpdater();
+  const id = params.page?.startsWith("tag/") ? params.page.split("/")[1] : null;
+  const tag = useLiveQuery(() => (id ? itemStore.getTag(id) : undefined), [id]);
+  const items = useLiveQuery(() => (id ? itemStore.getTagItems(id) : undefined), [id]);
+  const [name, setName] = useState("");
+
+  useEffect(() => setName(tag?.name ?? ""), [tag?.id, tag?.name]);
+
+  if (!id || !tag || tag.everything) return null;
+  const shared = hasKeys(tag);
+  const canEdit = !isViewOnly(tag);
+  const tracks = items?.tracks ?? [];
+  const points = items?.points ?? [];
+  const count = tracks.length + points.length;
+
+  const remove = async (keepItems: boolean) => {
+    const message = !shared
+      ? `Delete the tag “${tagName(tag)}”? Its ${count} track${count === 1 ? "" : "s"} and points are kept.`
+      : keepItems
+        ? "Stop syncing this shared tag on this device? You'll keep copies of its tracks and points."
+        : "Stop syncing this shared tag and remove its tracks and points from this device? Items that have other tags are kept.";
+    if (!window.confirm(message)) return;
+    await itemStore.deleteTag(tag.id, { keepItems });
+    updateRoute({ page: "tags" });
+  };
+
+  const destroy = async () => {
+    if (!window.confirm("Stop sharing this tag for everyone? Its links will stop working. You'll keep your own copies.")) return;
+    try {
+      await deleteSharedTag(tag.id);
+      updateRoute({ page: "tags" });
+    } catch (e) {
+      window.alert(`Couldn't stop sharing: ${(e as Error).message}`);
+    }
+  };
+
+  return (
+    <Section backButton page={`tag/${id}`} title="Tag">
+      <div className="flex flex-col gap-4 mt-2">
+        {tag.status === "gone" && (
+          <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">
+            This tag is no longer shared: it was deleted, or its links were replaced. Your copies are still here.
+          </div>
+        )}
+
+        <div>
+          <label className="text-sm text-gray-600 block mb-1">Name</label>
+          {canEdit ? (
+            <input
+              className="w-full border rounded px-2 py-1"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => name !== tag.name && itemStore.renameTag(tag.id, name)}
+            />
+          ) : (
+            <div className="font-medium">{tagName(tag)}</div>
+          )}
+        </div>
+
+        <SharingCard tag={tag} />
+
+        <div>
+          <h3 className="font-semibold">Tracks ({tracks.length})</h3>
+          <ul className="flex flex-col gap-1 mt-1">
+            {tracks.map((t) => (
+              <ItemRow key={t.id} kind="track" id={t.id!} name={t.name ?? `Untitled Track ${t.id}`} color={t.color}
+                canRemove={canEdit} tagId={tag.id} />
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="font-semibold">Points ({points.length})</h3>
+          <ul className="flex flex-col gap-1 mt-1">
+            {points.map((p) => (
+              <ItemRow key={p.id} kind="point" id={p.id!} name={p.name ?? `Untitled Point ${p.id}`} color={p.color}
+                canRemove={canEdit} tagId={tag.id} />
+            ))}
+          </ul>
+          {canEdit && count === 0 && (
+            <p className="text-sm text-gray-500 mt-1">To add tracks or points, open one and add this tag.</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t pt-3">
+          {!shared ? (
+            <SmallButton variant="danger" onClick={() => remove(true)}>Delete tag</SmallButton>
+          ) : (
+            <>
+              <SmallButton variant="plain" onClick={() => remove(true)}>Leave, keep copies</SmallButton>
+              <SmallButton variant="danger" onClick={() => remove(false)}>Leave and remove items</SmallButton>
+              {isEditable(tag) && (
+                <SmallButton variant="danger" onClick={destroy}>Stop sharing for everyone</SmallButton>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </Section>
+  );
+}

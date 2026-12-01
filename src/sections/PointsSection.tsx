@@ -5,8 +5,11 @@ import db from "../caches/indexeddb";
 import Card from "../components/Card";
 import { Point } from "../tracks/point";
 import { useRouteUpdater } from "../routing/router";
+import type { Tag } from "../caches/schema";
+import { tagName, useTagMap, useTags } from "../sync/ui";
 
-function PointCard({ point, onClick }: { point: Point; onClick: () => void }) {
+function PointCard({ point, onClick, tagMap }: { point: Point; onClick: () => void; tagMap: Map<string, Tag> }) {
+  const tags = point.tags.map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
   return (
     <Card onClick={onClick}>
       <div className="flex items-center gap-2">
@@ -17,21 +20,21 @@ function PointCard({ point, onClick }: { point: Point; onClick: () => void }) {
         <div className="flex-1 min-w-0">
           <h3 className="font-medium truncate">
             {point.name ?? `Untitled Point ${point.id}`}
-            {(point.collections?.length ?? 0) > 0 && (
+            {tags.some((t) => t.key) && (
               <span className="ml-2 text-xs font-normal px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded align-middle">Shared</span>
             )}
           </h3>
           {point.description && (
             <p className="text-sm text-gray-600 truncate">{point.description}</p>
           )}
-          {point.tags.length > 0 && (
+          {tags.length > 0 && (
             <div className="flex gap-1 mt-1 flex-wrap">
-              {point.tags.map((tag, i) => (
+              {tags.map((tag) => (
                 <span
-                  key={i}
+                  key={tag.id}
                   className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800 rounded"
                 >
-                  {tag}
+                  {tagName(tag)}
                 </span>
               ))}
             </div>
@@ -47,12 +50,8 @@ export default function PointsSection() {
   const [filterTag, setFilterTag] = useState<string>("");
   const updateRoute = useRouteUpdater();
 
-  // Get all unique tags
-  const allTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    points.forEach((p) => p.tags.forEach((t) => tagSet.add(t)));
-    return Array.from(tagSet).sort();
-  }, [points]);
+  const tagMap = useTagMap();
+  const allTags = useTags().filter((t) => !t.everything && points.some((p) => p.tags.includes(t.id)));
 
   // Filter points by tag
   const filteredPoints = useMemo(() => {
@@ -77,8 +76,8 @@ export default function PointsSection() {
           >
             <option value="">All tags</option>
             {allTags.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
+              <option key={tag.id} value={tag.id}>
+                {tagName(tag)}
               </option>
             ))}
           </select>
@@ -87,7 +86,7 @@ export default function PointsSection() {
 
       <ul className="flex flex-col gap-2 mt-2">
         {filteredPoints.map((p) => (
-          <PointCard key={p.id} point={p} onClick={() => handleOpenPoint(p)} />
+          <PointCard key={p.id} point={p} onClick={() => handleOpenPoint(p)} tagMap={tagMap} />
         ))}
       </ul>
     </Section>

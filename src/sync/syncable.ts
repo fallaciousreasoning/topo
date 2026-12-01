@@ -1,6 +1,8 @@
 /**
- * Sync metadata carried by every track and point. These fields are owned by the db facade and
- * the sync engine; UI code never sets them (the facade ignores whatever a caller passes).
+ * Sync metadata carried by every track and point. These fields are owned by the item store and
+ * the sync engine; UI code never sets them (the store ignores whatever a caller passes). The
+ * item's `tags` (tag ids) are owned by the store too: change them with addTag/removeTag. They
+ * are never part of the synced payload, so a shared item never reveals its other tags.
  */
 export interface Syncable {
   /** Stable identity across devices and collections. The numeric `id` stays local-only. */
@@ -9,15 +11,13 @@ export interface Syncable {
   clock?: string;
   /** Tombstone: kept so the delete can sync, hidden from all reads. */
   deleted?: boolean;
-  /** Ids of the collections this item belongs to. Empty/missing means local-only. */
-  collections?: string[];
   /** uid of the item this was forked from, when editing an item from a view-only collection. */
   forkedFrom?: string;
 }
 
-export const SYNC_FIELDS = ["id", "uid", "clock", "deleted", "collections", "forkedFrom"] as const;
+export const SYNC_FIELDS = ["id", "uid", "clock", "deleted", "tags", "forkedFrom"] as const;
 
-/** The user-visible content of an item, i.e. everything except local id and sync metadata. */
+/** The synced content of an item: everything except local id, sync metadata and tags. */
 export function payloadOf<T extends object>(item: T): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(item)) {

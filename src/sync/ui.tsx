@@ -4,14 +4,20 @@ import React, { useEffect, useMemo, useState } from "react";
 import { encode } from "uqr";
 import { useLiveQuery } from "dexie-react-hooks";
 import { itemStore } from "../caches/indexeddb";
-import type { Collection } from "../caches/schema";
+import { Tag, hasKeys } from "../caches/schema";
 import { useRouteUpdater } from "../routing/router";
 import { ShareLink, parseShareLink } from "./links";
 
-export const collectionName = (c: Collection | undefined) => c?.name?.trim() || "Untitled collection";
+export const tagName = (t: Tag | undefined) => t?.name?.trim() || "Untitled";
 
-export function useCollections() {
-  return useLiveQuery(() => itemStore.getCollections(), []) ?? [];
+export function useTags() {
+  return useLiveQuery(() => itemStore.getTags(), []) ?? [];
+}
+
+/** Tag id -> tag, for showing an item's tag ids as names. */
+export function useTagMap() {
+  const tags = useTags();
+  return useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
 }
 
 export function relativeTime(ms: number | undefined) {
@@ -23,33 +29,33 @@ export function relativeTime(ms: number | undefined) {
   return new Date(ms).toLocaleDateString();
 }
 
-/** One line describing a collection's sync state. */
-export function SyncStatus({ collection }: { collection: Collection }) {
-  if (collection.status === "gone") return <span className="text-red-700">No longer shared</span>;
-  if (collection.status === "error") {
-    return <span className="text-amber-700">Couldn't sync: {collection.error ?? "unknown error"}</span>;
-  }
-  if (!collection.created) return <span className="text-gray-500">Not uploaded yet</span>;
+/** One line describing a shared tag's sync state. */
+export function SyncStatus({ tag }: { tag: Tag }) {
+  if (!hasKeys(tag)) return <span className="text-gray-500">Only on this device</span>;
+  if (tag.status === "gone") return <span className="text-red-700">No longer shared</span>;
+  if (!tag.shared) return <span className="text-gray-500">Not syncing on this device</span>;
+  if (tag.status === "error") return <span className="text-amber-700">Couldn't sync: {tag.error ?? "unknown error"}</span>;
+  if (!tag.created) return <span className="text-gray-500">Not uploaded yet</span>;
   return (
     <span className="text-gray-500">
-      Synced {relativeTime(collection.lastSyncedAt)}
-      {collection.error && <span className="text-amber-700"> · {collection.error}</span>}
+      Synced {relativeTime(tag.lastSyncedAt)}
+      {tag.error && <span className="text-amber-700"> · {tag.error}</span>}
     </span>
   );
 }
 
-export function RoleBadge({ collection }: { collection: Collection }) {
-  return collection.editSecret ? (
-    <span className="text-xs px-2 py-0.5 rounded bg-green-100 text-green-800">Can edit</span>
-  ) : (
-    <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700">View only</span>
-  );
+/** Small badge for a tag's sharing state; nothing for plain tags. */
+export function TagBadge({ tag }: { tag: Tag }) {
+  if (!hasKeys(tag)) return null;
+  if (!tag.editSecret) return <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700">View only</span>;
+  return <span className="text-xs px-2 py-0.5 rounded bg-purple-100 text-purple-800">Shared</span>;
 }
 
 // ---- Share links arriving in the URL ----
 
 const PENDING_KEY = "sync.pendingShare";
-type Pending = ShareLink | { invalid: true } | null;
+/** A link opened from the URL. `device` marks a link for connecting your own devices. */
+type Pending = (ShareLink & { device?: boolean }) | { invalid: true } | null;
 let pending: Pending = null;
 const pendingListeners = new Set<() => void>();
 
@@ -90,9 +96,12 @@ export function ShareLinkHandler() {
   const updateRoute = useRouteUpdater();
   useEffect(() => {
     const check = () => {
-      const raw = new URLSearchParams(location.hash.slice(1)).get("share");
+      const params = new URLSearchParams(location.hash.slice(1));
+      const device = params.get("device");
+      const raw = device ?? params.get("share");
       if (raw === null) return;
-      setPending(parseShareLink(raw) ?? { invalid: true });
+      const link = parseShareLink(raw);
+      setPending(link ? { ...link, device: device !== null } : { invalid: true });
       updateRoute({ page: "join" }, true);
     };
     check();
@@ -178,8 +187,8 @@ export function SmallButton(
   );
 }
 
-/** Navigates to a collection's page. */
-export function useOpenCollection() {
+/** Navigates to a tag's page. */
+export function useOpenTag() {
   const updateRoute = useRouteUpdater();
-  return (id: string) => updateRoute({ page: `collection/${id}` });
+  return (id: string) => updateRoute({ page: `tag/${id}` });
 }

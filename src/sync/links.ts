@@ -3,6 +3,8 @@
  * The app's router keeps its state as URLSearchParams in the hash, so a link is a `share` param:
  *   view: https://topos.nz/#share=<id>.<key>
  *   edit: https://topos.nz/#share=<id>.<key>.<editSecret>
+ * Connecting your own devices uses `device=` with an edit link, so the app can warn that it
+ * shares all your data.
  */
 
 const PART = /^[A-Za-z0-9_-]+$/;
@@ -21,11 +23,19 @@ export function shareUrl(link: ShareLink, origin = "https://topos.nz"): string {
   return `${origin}/#share=${formatShareParam(link)}`;
 }
 
+/** Link for connecting another of your own devices (the everything tag's edit link). */
+export function deviceUrl(link: ShareLink, origin = "https://topos.nz"): string {
+  return `${origin}/#device=${formatShareParam(link)}`;
+}
+
 /** Parses a `share` param value, or a full URL containing one. */
 export function parseShareLink(input: string): ShareLink | null {
   let value = input.trim();
   const hashAt = value.indexOf("#");
-  if (hashAt >= 0) value = new URLSearchParams(value.slice(hashAt + 1)).get("share") ?? "";
+  if (hashAt >= 0) {
+    const params = new URLSearchParams(value.slice(hashAt + 1));
+    value = params.get("share") ?? params.get("device") ?? "";
+  }
   const parts = value.split(".");
   if (parts.length < 2 || parts.length > 3 || !parts.every((p) => PART.test(p))) return null;
   const [id, key, editSecret] = parts;

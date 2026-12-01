@@ -18,6 +18,10 @@ export default {
   cacheable: false,
   source: () => {
     const allPoints = useLiveQuery(() => db.getPoints(), []) ?? [];
+    // Tags are ids; the "mountain" rule below goes by name.
+    const mountainTagIds = new Set(
+      (useLiveQuery(() => db.getTags(), []) ?? []).filter((t) => t.name === "mountain").map((t) => t.id),
+    );
     const updateRoute = useRouteUpdater();
     const { map } = useMap();
     const params = useParams();
@@ -33,7 +37,7 @@ export default {
 
     const points = allPoints.filter((p) => {
       // Filter out mountain points if mountains layer is active
-      if (mountainsLayerActive && p.tags.includes("mountain")) {
+      if (mountainsLayerActive && p.tags.some((t) => mountainTagIds.has(t))) {
         return false;
       }
 
@@ -85,7 +89,6 @@ export default {
         properties: {
           id: point.id,
           name: point.name ?? `Point ${point.id}`,
-          tags: point.tags,
           description: point.description,
           color: point.color ?? "#3b82f6",
         },

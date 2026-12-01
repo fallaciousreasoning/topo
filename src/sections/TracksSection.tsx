@@ -7,8 +7,11 @@ import { useRouteUpdater } from "../routing/router";
 import { Track } from "../tracks/track";
 import { getLineLength } from "../utils/distance";
 import { buildFullCoordinates } from "../tracks/trackUtils";
+import type { Tag } from "../caches/schema";
+import { tagName, useTagMap, useTags } from "../sync/ui";
 
-function TrackCard({ track }: { track: Track }) {
+function TrackCard({ track, tagMap }: { track: Track; tagMap: Map<string, Tag> }) {
+  const tags = (track.tags ?? []).map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
   const updateRoute = useRouteUpdater();
   const distance = useMemo(() => getLineLength(buildFullCoordinates(track)), [track.coordinates, track.routedSegments]);
 
@@ -25,15 +28,15 @@ function TrackCard({ track }: { track: Track }) {
             <span className="ml-2 text-sm font-normal text-gray-500">
               ({distance.toFixed(2)} km)
             </span>
-            {(track.collections?.length ?? 0) > 0 && (
+            {tags.some((t) => t.key) && (
               <span className="ml-2 text-xs font-normal px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded align-middle">Shared</span>
             )}
           </h3>
-          {(track.tags ?? []).length > 0 && (
+          {tags.length > 0 && (
             <div className="flex gap-1 mt-1 flex-wrap">
-              {track.tags!.map((tag, i) => (
-                <span key={i} className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
-                  {tag}
+              {tags.map((tag) => (
+                <span key={tag.id} className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
+                  {tagName(tag)}
                 </span>
               ))}
             </div>
@@ -48,11 +51,8 @@ export default function TracksSection() {
   const tracks = useLiveQuery(() => db.getTracks(), []) ?? [];
   const [filterTag, setFilterTag] = useState("");
 
-  const allTags = useMemo(() => {
-    const tagSet = new Set<string>();
-    tracks.forEach(t => (t.tags ?? []).forEach(tag => tagSet.add(tag)));
-    return Array.from(tagSet).sort();
-  }, [tracks]);
+  const tagMap = useTagMap();
+  const allTags = useTags().filter(t => !t.everything && tracks.some(tr => tr.tags?.includes(t.id)));
 
   const filteredTracks = useMemo(() => {
     if (!filterTag) return tracks;
@@ -66,13 +66,13 @@ export default function TracksSection() {
           <label className="text-sm text-gray-600">Filter by tag:</label>
           <select value={filterTag} onChange={e => setFilterTag(e.target.value)} className="ml-2 px-2 py-1 border rounded">
             <option value="">All tags</option>
-            {allTags.map(tag => <option key={tag} value={tag}>{tag}</option>)}
+            {allTags.map(tag => <option key={tag.id} value={tag.id}>{tagName(tag)}</option>)}
           </select>
         </div>
       )}
 
       <ul className="flex flex-col gap-2 mt-2">
-        {filteredTracks.map(t => <TrackCard key={t.id} track={t} />)}
+        {filteredTracks.map(t => <TrackCard key={t.id} track={t} tagMap={tagMap} />)}
       </ul>
     </Section>
   );

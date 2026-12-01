@@ -35,8 +35,9 @@ import TrackSection from "./sections/TrackSection";
 import PointsSection from "./sections/PointsSection";
 import PointSection from "./sections/PointSection";
 import DownloadsSection from "./sections/DownloadsSection";
-import CollectionsSection from "./sections/CollectionsSection";
-import CollectionSection from "./sections/CollectionSection";
+import TagsSection from "./sections/TagsSection";
+import TagSection from "./sections/TagSection";
+import DevicesSection from "./sections/DevicesSection";
 import JoinSection from "./sections/JoinSection";
 import Mountains from "./layers/mountains";
 import SectionContainer from "./sections/SectionContainer";
@@ -174,8 +175,9 @@ export default function TopoMap() {
         <PointSection />
         <LocationSection />
         <DownloadsSection />
-        <CollectionsSection />
-        <CollectionSection />
+        <TagsSection />
+        <TagSection />
+        <DevicesSection />
         <JoinSection />
       </SectionContainer>
 

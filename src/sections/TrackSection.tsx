@@ -5,14 +5,13 @@ import db from "../caches/indexeddb";
 import Button from "../components/Button";
 import { useParams, useRouteUpdater } from "../routing/router";
 import ElevationChart from "../components/ElevationChart";
-import ItemCollections from "../components/ItemCollections";
+import ItemTags from "../components/ItemTags";
 import ShareItemButton from "../components/ShareItemButton";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 
 export default function TrackSection() {
   const params = useParams();
   const updateRoute = useRouteUpdater();
-  const [newTag, setNewTag] = useState("");
   const [name, setName] = useState("");
 
   const trackId = params.page?.startsWith("track/")
@@ -29,20 +28,6 @@ export default function TrackSection() {
   }, [track?.id]);
 
   if (!trackId || !track) return null;
-
-  const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && newTag.trim()) {
-      const tag = newTag.trim();
-      if (!(track.tags ?? []).includes(tag)) {
-        db.updateTrack({ ...track, tags: [...(track.tags ?? []), tag] });
-      }
-      setNewTag("");
-    }
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    db.updateTrack({ ...track, tags: (track.tags ?? []).filter(t => t !== tagToRemove) });
-  };
 
   const handleDelete = () => {
     if (window.confirm("Delete this track?")) {
@@ -76,27 +61,7 @@ export default function TrackSection() {
           />
         </div>
 
-        <div>
-          <label className="text-sm text-gray-600 block mb-1">Tags</label>
-          <div className="flex gap-1 flex-wrap mb-2">
-            {(track.tags ?? []).map((tag, i) => (
-              <span key={i} className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded flex items-center gap-1">
-                {tag}
-                <button onClick={() => handleRemoveTag(tag)} className="hover:text-blue-900">×</button>
-              </span>
-            ))}
-          </div>
-          <input
-            type="text"
-            placeholder="Add tag and press Enter..."
-            value={newTag}
-            onChange={e => setNewTag(e.target.value)}
-            onKeyDown={handleAddTag}
-            className="w-full text-sm px-2 py-1 border rounded"
-          />
-        </div>
-
-        <ItemCollections kind="track" item={track} />
+        <ItemTags kind="track" item={track} />
 
         {track.coordinates.length >= 2 && (
           <div>

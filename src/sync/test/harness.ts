@@ -96,13 +96,13 @@ export class Device {
 
   async addTrack(fields: Partial<Track> = {}, collectionId?: string) {
     const track = await this.store.updateTrack({ coordinates: [[171.5, -42.9], [171.51, -42.91]], ...fields });
-    if (collectionId) await this.store.addToCollection("track", track.id!, collectionId);
+    if (collectionId) await this.store.addTag("track", track.id!, collectionId);
     return (await this.store.getTrack(track.id!))!;
   }
 
   async addPoint(fields: Partial<Point> = {}, collectionId?: string) {
     const point = await this.store.updatePoint({ coordinates: [171.5, -42.9], tags: [], ...fields });
-    if (collectionId) await this.store.addToCollection("point", point.id!, collectionId);
+    if (collectionId) await this.store.addTag("point", point.id!, collectionId);
     return (await this.store.getPoint(point.id!))!;
   }
 
@@ -128,10 +128,10 @@ export async function syncAll(...devices: Device[]) {
   for (const d of devices) await d.sync();
 }
 
-export function editLink(c: { id: string; key: string; editSecret?: string }) {
-  return { id: c.id, key: c.key, editSecret: c.editSecret };
+export function editLink(c: { id: string; key?: string; editSecret?: string }) {
+  return { id: c.id, key: c.key!, editSecret: c.editSecret };
 }
 
-export function viewLink(c: { id: string; key: string }) {
-  return { id: c.id, key: c.key };
+export function viewLink(c: { id: string; key?: string }) {
+  return { id: c.id, key: c.key! };
 }

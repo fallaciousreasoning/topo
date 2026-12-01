@@ -12,7 +12,11 @@ function escapeXml(str: string): string {
         .replace(/'/g, '&apos;')
 }
 
-export function exportGPX(tracks: Track[], points: Point[]): string {
+/**
+ * @param tagName maps a tag id to its name; a point's first tag (other than the hidden device-sync
+ *   tag, which has no name here) is written as its GPX <type>.
+ */
+export function exportGPX(tracks: Track[], points: Point[], tagName: (id: string) => string | undefined = () => undefined): string {
     const lines: string[] = []
     lines.push('<?xml version="1.0" encoding="UTF-8"?>')
     lines.push('<gpx version="1.1" creator="NZ Topo" xmlns="http://www.topografix.com/GPX/1/1"')
@@ -45,7 +49,8 @@ export function exportGPX(tracks: Track[], points: Point[]): string {
         lines.push(`  <wpt lat="${lat}" lon="${lng}">`)
         if (point.name) lines.push(`    <name>${escapeXml(point.name)}</name>`)
         if (point.description) lines.push(`    <desc>${escapeXml(point.description)}</desc>`)
-        if (point.tags.length > 0) lines.push(`    <type>${escapeXml(point.tags[0])}</type>`)
+        const type = point.tags.map(tagName).find(Boolean)
+        if (type) lines.push(`    <type>${escapeXml(type)}</type>`)
         lines.push('  </wpt>')
     }
 

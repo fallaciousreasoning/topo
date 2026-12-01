@@ -9,7 +9,7 @@
     "dev": "vite",
     "start": "sirv public",
     "generate:sitemap": "tsx scripts/generate-sitemap.ts",
-    "test": "tsx --test src/sync/codec.test.ts src/sync/clock.test.ts",
+    "test": "tsx --test src/sync/codec.test.ts src/sync/clock.test.ts src/sync/migration.test.ts",
     "test:sync": "tsx --test src/sync/sync.e2e.test.ts"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@
  *
  * Layout before gzip:
  *   u8      format version (1)
- *   u8      kind (0 = point, 1 = track, 2 = collection metadata)
+ *   u8      kind (0 = point, 1 = track, 2 = collection metadata, 3 = tag record)
  *   varint  length of JSON metadata, then UTF-8 JSON (every field except track geometry)
  *   track only:
  *     varint  coordinate count, then that many zigzag-varint (dLon, dLat) pairs at 1e-7°
@@ -23,6 +23,7 @@ const VERSION = 1;
 const KIND_POINT = 0;
 const KIND_TRACK = 1;
 const KIND_META = 2;
+const KIND_TAG = 3;
 const SCALE = 1e7;
 
 type Coord = [number, number];
@@ -31,10 +32,19 @@ export type PointPayload = Omit<Point, "id">;
 export interface CollectionMeta {
   name?: string;
 }
+/** A tag, as synced between your own devices through the "everything" collection. */
+export interface TagRecord {
+  uid: string;
+  id: string;
+  name: string;
+  key?: string;
+  editSecret?: string;
+}
 export type Decoded =
   | { kind: "track"; item: TrackPayload }
   | { kind: "point"; item: PointPayload }
-  | { kind: "meta"; item: CollectionMeta };
+  | { kind: "meta"; item: CollectionMeta }
+  | { kind: "tag"; item: TagRecord };
 
 class Writer {
   #buf = new Uint8Array(1024);
@@ -213,6 +223,10 @@ export async function encodeCollectionMeta(meta: CollectionMeta): Promise<Uint8A
   return encodeJsonOnly(KIND_META, meta);
 }
 
+export async function encodeTagRecord(tag: TagRecord): Promise<Uint8Array> {
+  return encodeJsonOnly(KIND_TAG, tag);
+}
+
 export async function decode(data: Uint8Array): Promise<Decoded> {
   const r = new Reader(await pipe(data, new DecompressionStream("gzip")));
   const version = r.byte();
@@ -222,6 +236,7 @@ export async function decode(data: Uint8Array): Promise<Decoded> {
 
   if (kind === KIND_POINT) return { kind: "point", item: meta };
   if (kind === KIND_META) return { kind: "meta", item: meta };
+  if (kind === KIND_TAG) return { kind: "tag", item: meta };
   if (kind !== KIND_TRACK) throw new Error(`codec: unknown kind ${kind}`);
 
   const cr = new CoordReader(r);

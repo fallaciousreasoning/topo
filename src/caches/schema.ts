@@ -27,20 +27,41 @@ export interface Download {
 
 export type ItemKind = "track" | "point";
 
-/** A synced collection this device belongs to. Holding `editSecret` is what makes it editable. */
-export interface Collection {
+export function randomTagId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/**
+ * A tag. Plain tags are local labels/folders. A tag with sharing set up is also a synced
+ * collection: it has a content key (and an edit secret if this device can edit it), and its
+ * items sync to everyone with its link. `shared` is whether this device syncs it right now;
+ * switching it off pauses syncing here but keeps the keys, so the links keep working for others
+ * and switching it back on resumes (changes made meanwhile are queued).
+ */
+export interface Tag {
   id: string;
-  /** Content key K (base64url). Never sent to the server. */
-  key: string;
+  name: string;
+  /** Whether this device syncs the tag. Only meaningful once it has a key. */
+  shared: boolean;
+  /**
+   * The "everything" tag: implicitly on every track and point, for syncing between your own
+   * devices. Its collection also carries your tags (names, which items have them, and shared tags'
+   * keys). Hidden from tag chips. At most one per device.
+   */
+  everything?: boolean;
+  /** Clock of the tag record itself (name, keys), for syncing tags between your own devices. */
+  clock?: string;
+  /** Content key K (base64url), present once sharing has been set up. Never sent to the server. */
+  key?: string;
   editSecret?: string;
-  name?: string;
-  /** Clock of the collection name, LWW like items. */
+  /** Clock of the name, LWW like items (shared tags only). */
   nameClock?: string;
   /** Name changed locally and not yet pushed. */
   nameDirty?: boolean;
   /** Server seq this device has pulled up to. */
   cursor: number;
-  /** Whether the server knows about the collection yet (we create collections lazily). */
+  /** Whether the server knows about the collection yet (created lazily on first sync). */
   created: boolean;
   status: "ok" | "gone" | "error";
   error?: string;
@@ -49,11 +70,20 @@ export interface Collection {
   addedAt: number;
 }
 
-/** A (collection, item) pair that needs pushing. */
+/** A tag that has sharing set up (has keys), whether or not it's currently syncing. */
+export const hasKeys = (t: Tag | undefined): t is Tag & { key: string } => !!t?.key;
+
+/** Uid of a tag's record in the "everything" collection. */
+export const tagRecordUid = (tagId: string) => `tag:${tagId}`;
+
+/** What a synced record is: an item, or (in the "everything" collection) a tag record. */
+export type RecordKind = ItemKind | "tag";
+
+/** A (collection, record) pair that needs pushing. */
 export interface OutboxEntry {
   collectionId: string;
   uid: string;
-  kind: ItemKind;
+  kind: RecordKind;
   /** For removals from a collection: the clock of the removal, pushed as a tombstone. */
   removedClock?: string;
   /** Changes on every enqueue, so a push only clears entries that weren't re-enqueued meanwhile. */
@@ -66,7 +96,7 @@ export interface Member {
   rid: string;
   /** Unknown for a tombstone we've never seen the live version of. */
   uid?: string;
-  kind?: ItemKind;
+  kind?: RecordKind;
   clock: string;
   deleted: boolean;
 }
@@ -75,7 +105,7 @@ export class TileDb extends Dexie {
   tracks!: Table<Track, number>;
   points!: Table<Point, number>;
   downloads!: Table<Download, number>;
-  collections!: Table<Collection, string>;
+  tags!: Table<Tag, string>;
   outbox!: Table<OutboxEntry, [string, string]>;
   members!: Table<Member, [string, string]>;
 
@@ -120,6 +150,39 @@ export class TileDb extends Dexie {
       outbox: "[collectionId+uid], collectionId",
       members: "[collectionId+rid], [collectionId+uid], collectionId",
     });
+
+    // Tags and collections merge: tags become records, collections become shared tags (same id,
+    // so outbox/members keep working), and items list tag ids in `tags`.
+    this.version(10)
+      .stores({
+        tags: "id, name",
+        tracks: "++id,&uid,*tags",
+        points: "++id,&uid,*tags",
+      })
+      .upgrade(async (tx) => {
+        const now = Date.now();
+        const tags = new Map<string, Tag>(); // by name, for plain string tags
+        const newTag = (name: string): Tag => ({
+          id: randomTagId(), name, shared: false, cursor: 0, created: false, status: "ok", addedAt: now,
+        });
+        const collections = await tx.table("collections").toArray();
+        for (const c of collections) {
+          await tx.table("tags").add({ ...c, name: c.name ?? "Untitled collection", shared: true });
+        }
+        for (const table of ["tracks", "points"]) {
+          await tx.table(table).toCollection().modify((item: { tags?: string[]; collections?: string[] }) => {
+            const ids = (item.tags ?? []).map((name) => {
+              if (!tags.has(name)) tags.set(name, newTag(name));
+              return tags.get(name)!.id;
+            });
+            item.tags = [...new Set([...ids, ...(item.collections ?? [])])];
+            delete item.collections;
+          });
+        }
+        await tx.table("tags").bulkAdd([...tags.values()]);
+      });
+
+    this.version(11).stores({ collections: null });
   }
 
   itemTable(kind: ItemKind): Table<Track | Point, number> {
