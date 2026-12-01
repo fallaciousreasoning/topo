@@ -10,15 +10,18 @@ import { syncEngine } from "../sync";
  * clicks), uploads it so the link works straight away, and opens the tag page with its view/edit
  * links and QR codes.
  */
-export default function ShareItemButton({ kind, id, name }: { kind: ItemKind; id: number; name: string }) {
+export function useShareItem() {
   const updateRoute = useRouteUpdater();
   const [busy, setBusy] = useState(false);
 
-  const share = async () => {
+  /** `getItem` may create the item first (e.g. saving a map location as a point). */
+  const share = async (kind: ItemKind, getItem: () => Promise<{ id: number; name: string } | undefined>) => {
     if (busy) return;
     setBusy(true);
     try {
-      const tag = await itemStore.shareItem(kind, id, name);
+      const item = await getItem();
+      if (!item) return;
+      const tag = await itemStore.shareItem(kind, item.id, item.name);
       // If this fails (e.g. offline) the tag page says so, and it uploads on the next sync.
       await syncEngine.syncCollection(tag.id);
       updateRoute({ page: `tag/${tag.id}` });
@@ -28,6 +31,13 @@ export default function ShareItemButton({ kind, id, name }: { kind: ItemKind; id
       setBusy(false);
     }
   };
+
+  return { share, busy };
+}
+
+export default function ShareItemButton({ kind, id, name }: { kind: ItemKind; id: number; name: string }) {
+  const { share: shareItem, busy } = useShareItem();
+  const share = () => shareItem(kind, async () => ({ id, name }));
 
   return (
     <Button onClick={share} title={`Get a link to share this ${kind}`}>

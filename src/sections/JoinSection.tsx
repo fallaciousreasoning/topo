@@ -29,7 +29,7 @@ export default function JoinSection() {
     try {
       const result = await connectDevice(itemStore, syncEngine, valid);
       if (result.status !== "ok") return setState({ busy: false, error: result.status === "gone" ? DEAD_LINK : result.error });
-      done("devices");
+      done("tags");
     } catch (e) {
       setState({ busy: false, error: (e as Error).message });
     }
@@ -70,7 +70,7 @@ export default function JoinSection() {
             <>
               <p>This device is already connected to your other devices.</p>
               <div>
-                <SmallButton onClick={() => done("devices")}>Open device sync</SmallButton>
+                <SmallButton onClick={() => done("tags")}>Open device sync</SmallButton>
               </div>
             </>
           ) : (
