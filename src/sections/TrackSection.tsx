@@ -6,6 +6,7 @@ import Button from "../components/Button";
 import { useParams, useRouteUpdater } from "../routing/router";
 import ElevationChart from "../components/ElevationChart";
 import ItemCollections from "../components/ItemCollections";
+import ShareItemButton from "../components/ShareItemButton";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 
 export default function TrackSection() {
@@ -104,7 +105,8 @@ export default function TrackSection() {
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <ShareItemButton kind="track" id={trackId} name={track.name || `Untitled Track ${track.id}`} />
           <Button onClick={() => updateRoute({ editingFeature: trackId }, true)}>Edit Track</Button>
           <Button onClick={() => downloadGPX(exportGPX([track], []), `${track.name ?? `track-${track.id}`}.gpx`)}>Export GPX</Button>
           <Button onClick={handleDelete}>Delete Track</Button>

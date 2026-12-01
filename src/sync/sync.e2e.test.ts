@@ -115,6 +115,44 @@ describe("sharing with an edit link", () => {
   });
 });
 
+describe("one-click share", () => {
+  test("sharing an item makes a collection named after it, and reuses it next time", async () => {
+    const a = device("a");
+    const b = device("b");
+    const track = await a.addTrack({ name: "Avalanche Peak loop" });
+    const first = await a.store.shareItem("track", track.id!, "Avalanche Peak loop");
+    const again = await a.store.shareItem("track", track.id!, "Avalanche Peak loop");
+    assert.equal(again.id, first.id);
+    assert.equal(first.name, "Avalanche Peak loop");
+    assert.equal((await a.store.getCollections()).length, 1);
+    await a.engine.syncCollection(first.id);
+
+    await b.store.joinCollection(viewLink(first));
+    await b.sync();
+    assert.deepEqual(await b.trackNames(), ["Avalanche Peak loop"]);
+    assert.equal((await b.store.getCollection(first.id))?.name, "Avalanche Peak loop");
+  });
+
+  test("an item already in a bigger or view-only collection gets its own new one", async () => {
+    const a = device("a");
+    const viewer = device("viewer");
+    const trip = await a.store.createCollection("Trip");
+    const hut = await a.addPoint({ name: "Hut" }, trip.id);
+    await a.addPoint({ name: "Tarn" }, trip.id);
+    const own = await a.store.shareItem("point", hut.id!, "Hut");
+    assert.notEqual(own.id, trip.id);
+    assert.deepEqual((await a.store.getPoint(hut.id!))?.collections?.sort(), [trip.id, own.id].sort());
+
+    await a.sync();
+    await viewer.store.joinCollection(viewLink(own));
+    await viewer.sync();
+    const upstream = (await viewer.store.getPoints())[0];
+    const reshared = await viewer.store.shareItem("point", upstream.id!, "Hut");
+    assert.notEqual(reshared.id, own.id, "can't reuse a collection the viewer can't edit");
+    assert.ok(reshared.editSecret);
+  });
+});
+
 describe("last write wins", () => {
   async function pair() {
     const a = device("a");

@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import db from "../caches/indexeddb";
 import Button from "../components/Button";
 import ItemCollections from "../components/ItemCollections";
+import ShareItemButton from "../components/ShareItemButton";
 import { useParams, useRouteUpdater } from "../routing/router";
 
 export default function PointSection() {
@@ -125,7 +126,8 @@ export default function PointSection() {
 
         <ItemCollections kind="point" item={point} />
 
-        <div>
+        <div className="flex gap-2 flex-wrap">
+          <ShareItemButton kind="point" id={pointId} name={point.name || `Untitled Point ${point.id}`} />
           <Button onClick={handleDelete}>Delete Point</Button>
         </div>
       </div>

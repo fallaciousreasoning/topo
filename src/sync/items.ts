@@ -134,6 +134,67 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
   const live = <T extends Item>(items: T[]) => items.filter((i) => !i.deleted);
   const liveOne = <T extends Item>(item: T | undefined) => (item?.deleted ? undefined : item);
 
+  async function getCollectionItems(collectionId: string) {
+    const [tracks, points] = await Promise.all([
+      db.tracks.where("collections").equals(collectionId).toArray(),
+      db.points.where("collections").equals(collectionId).toArray(),
+    ]);
+    return { tracks: live(tracks), points: live(points) };
+  }
+
+  /** Creates a new editable collection. It's created on the server on the next sync. */
+  async function createCollection(name: string): Promise<Collection> {
+    const { id, key, editSecret } = newCollectionSecrets();
+    const collection: Collection = {
+      id,
+      key,
+      editSecret,
+      name,
+      nameClock: getClock().tick(),
+      nameDirty: true,
+      cursor: 0,
+      created: false,
+      status: "ok",
+      addedAt: Date.now(),
+    };
+    await db.collections.add(collection);
+    notify();
+    return collection;
+  }
+
+  async function addToCollection(kind: ItemKind, id: number, collectionId: string) {
+    const table = db.itemTable(kind);
+    const clock = getClock();
+    await db.transaction("rw", tables, async () => {
+      const [item, collection] = await Promise.all([table.get(id), db.collections.get(collectionId)]);
+      if (!isEditable(collection)) throw new Error("collection is read-only");
+      if (!item || item.deleted || item.collections?.includes(collectionId)) return;
+      // Bump the clock so the add beats any earlier removal tombstone of this item.
+      if (item.clock) clock.observe(item.clock);
+      await table.update(id, { collections: [...(item.collections ?? []), collectionId], clock: clock.tick() });
+      await enqueue(collectionId, item.uid!, kind);
+    });
+    notify();
+  }
+
+  /**
+   * The one-click "Share" for a single track or point: reuses an editable collection that holds
+   * just this item, or creates one named after it. The caller syncs it so the link works at once.
+   */
+  async function shareItem(kind: ItemKind, id: number, name: string): Promise<Collection> {
+    const item = await db.itemTable(kind).get(id);
+    if (!item || item.deleted) throw new Error(`${kind} not found`);
+    for (const collectionId of item.collections ?? []) {
+      const collection = await db.collections.get(collectionId);
+      if (!isEditable(collection)) continue;
+      const { tracks, points } = await getCollectionItems(collectionId);
+      if (tracks.length + points.length === 1) return collection!;
+    }
+    const collection = await createCollection(name);
+    await addToCollection(kind, id, collection.id);
+    return collection;
+  }
+
   return {
     /** Called after any local change that needs syncing. Returns an unsubscribe function. */
     subscribe(listener: () => void) {
@@ -156,34 +217,12 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
 
     getCollections: () => db.collections.orderBy("id").toArray().then((c) => c.sort((a, b) => a.addedAt - b.addedAt)),
     getCollection: (id: string) => db.collections.get(id),
+    getCollectionItems,
+    createCollection,
+    addToCollection,
+    shareItem,
 
-    async getCollectionItems(collectionId: string) {
-      const [tracks, points] = await Promise.all([
-        db.tracks.where("collections").equals(collectionId).toArray(),
-        db.points.where("collections").equals(collectionId).toArray(),
-      ]);
-      return { tracks: live(tracks), points: live(points) };
-    },
 
-    /** Creates a new editable collection. It's created on the server on the next sync. */
-    async createCollection(name: string): Promise<Collection> {
-      const { id, key, editSecret } = newCollectionSecrets();
-      const collection: Collection = {
-        id,
-        key,
-        editSecret,
-        name,
-        nameClock: getClock().tick(),
-        nameDirty: true,
-        cursor: 0,
-        created: false,
-        status: "ok",
-        addedAt: Date.now(),
-      };
-      await db.collections.add(collection);
-      notify();
-      return collection;
-    },
 
     async renameCollection(id: string, name: string) {
       await db.transaction("rw", db.collections, async () => {
@@ -241,20 +280,6 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
       });
     },
 
-    async addToCollection(kind: ItemKind, id: number, collectionId: string) {
-      const table = db.itemTable(kind);
-      const clock = getClock();
-      await db.transaction("rw", tables, async () => {
-        const [item, collection] = await Promise.all([table.get(id), db.collections.get(collectionId)]);
-        if (!isEditable(collection)) throw new Error("collection is read-only");
-        if (!item || item.deleted || item.collections?.includes(collectionId)) return;
-        // Bump the clock so the add beats any earlier removal tombstone of this item.
-        if (item.clock) clock.observe(item.clock);
-        await table.update(id, { collections: [...(item.collections ?? []), collectionId], clock: clock.tick() });
-        await enqueue(collectionId, item.uid!, kind);
-      });
-      notify();
-    },
 
     async removeFromCollection(kind: ItemKind, id: number, collectionId: string) {
       const table = db.itemTable(kind);
