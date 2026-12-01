@@ -163,7 +163,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
   const isMountain = place?.type === "peak" && place?.href;
   const mountain = isMountain && place?.href ? (mountains[place.href] as Mountain | undefined) : null;
 
-  const { share: shareItem, busy: sharing } = useShareItem();
+  const { share: shareItem, label: shareLabel } = useShareItem();
 
   const handleSavePoint = async () => {
     const baseNameFromPlace = place?.name?.replace(/\s*\(\d+m\)\s*$/, "").trim() || null;
@@ -259,8 +259,8 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
           <StatusBarButton onClick={handleShare} title="Copy map link">
             🔗
           </StatusBarButton>
-          <StatusBarButton onClick={handleSharePoint} title="Share this place (saves it as a point)">
-            {sharing ? "Sharing…" : "Share"}
+          <StatusBarButton onClick={handleSharePoint} title="Copy a link to share this place (saves it as a point)">
+            {shareLabel}
           </StatusBarButton>
         </div>
       </div>
