@@ -39,6 +39,7 @@ export interface TagRecord {
   name: string;
   key?: string;
   editSecret?: string;
+  itemShare?: boolean;
 }
 export type Decoded =
   | { kind: "track"; item: TrackPayload }

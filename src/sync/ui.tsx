@@ -7,6 +7,7 @@ import { itemStore } from "../caches/indexeddb";
 import { Tag, hasKeys } from "../caches/schema";
 import { useRouteUpdater } from "../routing/router";
 import { ShareLink, parseShareLink } from "./links";
+import { openPreview } from "./preview";
 
 export const tagName = (t: Tag | undefined) => t?.name?.trim() || "Untitled";
 
@@ -97,8 +98,19 @@ export function ShareLinkHandler() {
   useEffect(() => {
     const check = () => {
       const params = new URLSearchParams(location.hash.slice(1));
+      // View and edit links open as a map preview (the preview says when you can edit). Device
+      // links give access to everything, so they keep their own warning page.
+      const show = params.get("share");
+      if (show !== null) {
+        const link = parseShareLink(show);
+        if (link) {
+          openPreview(link);
+          updateRoute({ page: "preview" }, true);
+          return;
+        }
+      }
       const device = params.get("device");
-      const raw = device ?? params.get("share");
+      const raw = device ?? params.get("share") ?? show;
       if (raw === null) return;
       const link = parseShareLink(raw);
       setPending(link ? { ...link, device: device !== null } : { invalid: true });

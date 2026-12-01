@@ -38,6 +38,8 @@ import DownloadsSection from "./sections/DownloadsSection";
 import TagsSection from "./sections/TagsSection";
 import TagSection from "./sections/TagSection";
 import JoinSection from "./sections/JoinSection";
+import PreviewSection from "./sections/PreviewSection";
+import { PreviewLayer } from "./sync/preview";
 import Mountains from "./layers/mountains";
 import SectionContainer from "./sections/SectionContainer";
 import { HILLSHADE_FLOOR_ID, CONTOUR_FLOOR_ID, OVERLAY_FLOOR_ID } from "./map/overlayFloor";
@@ -177,6 +179,7 @@ export default function TopoMap() {
         <TagsSection />
         <TagSection />
         <JoinSection />
+        <PreviewSection />
       </SectionContainer>
 
       <PositionSyncer />
@@ -197,6 +200,7 @@ export default function TopoMap() {
       <SelectedShapeHighlight />
       <MapLabel />
       <Drawing />
+      <PreviewLayer />
     </Map>
   );
 }

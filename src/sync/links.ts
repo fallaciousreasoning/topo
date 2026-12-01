@@ -4,7 +4,7 @@
  *   view: https://topos.nz/#share=<id>.<key>
  *   edit: https://topos.nz/#share=<id>.<key>.<editSecret>
  * Connecting your own devices uses `device=` with an edit link, so the app can warn that it
- * shares all your data.
+ * shares all your data. Opening a share link (view or edit) shows a preview on the map first.
  */
 
 const PART = /^[A-Za-z0-9_-]+$/;

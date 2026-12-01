@@ -31,14 +31,21 @@ function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: stri
   );
 }
 
-export function ShareLinks({ tag }: { tag: Tag & { key: string } }) {
+export function ShareLinks({ tag, itemCount }: { tag: Tag & { key: string }; itemCount: number }) {
   const title = tagName(tag);
+  // Share links open as a preview on the recipient's map.
+  const single = itemCount === 1;
+  const viewUrl = shareUrl({ id: tag.id, key: tag.key }, location.origin);
   return (
     <div className="flex flex-col gap-3">
       <div>
         <div className="font-medium">View link</div>
-        <p className="text-sm text-gray-600 mb-1">Anyone with this link can see these tracks and points.</p>
-        <LinkActions url={shareUrl({ id: tag.id, key: tag.key }, location.origin)} title={title} qrLabel={`QR code for the view link to ${title}`} />
+        <p className="text-sm text-gray-600 mb-1">
+          {single
+            ? "Anyone with this link can see it. It opens on their map, and they can add it to keep it."
+            : "Anyone with this link can see these tracks and points. They open on their map, and they can add them to keep them."}
+        </p>
+        <LinkActions url={viewUrl} title={title} qrLabel={`QR code for the view link to ${title}`} />
       </div>
       {tag.editSecret && (
         <div>
@@ -53,7 +60,7 @@ export function ShareLinks({ tag }: { tag: Tag & { key: string } }) {
   );
 }
 
-function SharingCard({ tag }: { tag: Tag }) {
+function SharingCard({ tag, itemCount }: { tag: Tag; itemCount: number }) {
   const [busy, setBusy] = useState(false);
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -127,7 +134,7 @@ function SharingCard({ tag }: { tag: Tag }) {
       )}
       {tag.status !== "gone" && (
         <div className="mt-3">
-          <ShareLinks tag={tag} />
+          <ShareLinks tag={tag} itemCount={itemCount} />
         </div>
       )}
     </Card>
@@ -195,7 +202,7 @@ export default function TagSection() {
           )}
         </div>
 
-        <SharingCard tag={tag} />
+        <SharingCard tag={tag} itemCount={count} />
 
         <div>
           <h3 className="font-semibold">Tracks ({tracks.length})</h3>

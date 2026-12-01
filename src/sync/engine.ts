@@ -25,6 +25,7 @@ import { SyncApi, SyncHttpError, WireChange } from "./api";
 import { HybridClock, compareClocks } from "./clock";
 import { CollectionMeta, TagRecord, decode, encodeCollectionMeta, encodePoint, encodeTagRecord, encodeTrack } from "./codec";
 import { CollectionKeys, collectionKeys, fromB64, toB64 } from "./crypto";
+import type { ShareLink } from "./links";
 import { isEditable } from "./items";
 import { Syncable, payloadOf } from "./syncable";
 import type { Track } from "../tracks/track";
@@ -51,6 +52,13 @@ interface PushPlan {
   items: { entry: OutboxEntry; change: WireChange }[];
   nameClock?: string;
   dropped: string[];
+}
+
+/** What a link currently holds, read without saving anything (see SyncEngine.peek). */
+export interface Peeked {
+  name?: string;
+  tracks: Track[];
+  points: Point[];
 }
 
 export interface SyncResult {
@@ -102,6 +110,35 @@ export class SyncEngine {
       this.#running = null;
     });
     return this.#running;
+  }
+
+  /**
+   * Reads a shared tag's current contents without saving anything locally: for previewing a link
+   * on the map before (or without) adding it. Throws SyncHttpError 404 if the link is dead.
+   */
+  async peek(link: ShareLink): Promise<Peeked> {
+    const keys = await collectionKeys(link.key);
+    const metaRid = await keys.rid(META_UID);
+    const items = new Map<string, Extract<Incoming, { type: "item" }>>();
+    let name: string | undefined;
+    let cursor = 0;
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const res = await this.api.sync(link.id, keys.readToken, cursor, []);
+      for (const ch of await this.#open(keys, metaRid, res.changes, false)) {
+        if (ch.type === "meta") name = ch.meta.name;
+        else if (ch.type === "item") items.set(ch.rid, ch);
+        else if (ch.type === "tombstone") items.delete(ch.rid);
+      }
+      cursor = res.cursor;
+      if (!res.more) break;
+    }
+    const all = [...items.values()];
+    const plain = (i: Item) => ({ ...(payloadOf(i) as unknown as Item), uid: i.uid });
+    return {
+      name,
+      tracks: all.filter((i) => i.kind === "track").map((i) => plain(i.item) as Track),
+      points: all.filter((i) => i.kind === "point").map((i) => ({ tags: [], ...plain(i.item) }) as Point),
+    };
   }
 
   /** Deletes a collection on the server (editors only). The caller then leaves it locally. */
@@ -203,7 +240,10 @@ export class SyncEngine {
       if (entry.kind === "tag") {
         const tag = await this.db.tags.get(entry.uid.slice("tag:".length));
         if (tag && !entry.removedClock) {
-          const record: TagRecord = { uid: entry.uid, id: tag.id, name: tag.name, key: tag.key, editSecret: tag.editSecret };
+          const record: TagRecord = {
+            uid: entry.uid, id: tag.id, name: tag.name, key: tag.key, editSecret: tag.editSecret,
+            ...(tag.itemShare ? { itemShare: true } : {}),
+          };
           const clock = tag.clock ?? this.getClock().tick();
           const sealed = await keys.encrypt(await encodeTagRecord(record), `${rid}|${clock}`);
           change = { rid, clock, deleted: false, data: toB64(sealed) };
@@ -412,6 +452,7 @@ export class SyncEngine {
     if (!local) {
       await this.db.tags.add({
         id: rec.id, name: rec.name, key: rec.key, editSecret: rec.editSecret, shared: !!rec.key, cursor: 0,
+        ...(rec.itemShare ? { itemShare: true } : {}),
         // Your other device may not have uploaded a new shared tag yet; with the edit secret this
         // device can create it too (the server treats a second create as a no-op).
         created: !rec.editSecret, status: "ok", addedAt: Date.now(), clock,
@@ -422,6 +463,7 @@ export class SyncEngine {
     // Keys only ever get added: a device that can edit never loses that by syncing.
     if (rec.key && !local.key) Object.assign(update, { key: rec.key, shared: true, cursor: 0, created: !rec.editSecret });
     if (rec.editSecret && !local.editSecret) Object.assign(update, { editSecret: rec.editSecret, status: "ok" });
+    if (rec.itemShare && !local.itemShare) update.itemShare = true;
     if (compareClocks(clock, local.clock) > 0) Object.assign(update, { name: rec.name, clock });
     if (Object.keys(update).length) await this.db.tags.update(rec.id, update);
   }

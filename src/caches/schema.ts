@@ -50,6 +50,11 @@ export interface Tag {
    * keys). Hidden from tag chips. At most one per device.
    */
   everything?: boolean;
+  /**
+   * Made by the Share button on a track, point or place: it shares exactly that one item, so no
+   * other item can be added to it, and it's left out of tag suggestions.
+   */
+  itemShare?: boolean;
   /** Clock of the tag record itself (name, keys), for syncing tags between your own devices. */
   clock?: string;
   /** Content key K (base64url), present once sharing has been set up. Never sent to the server. */
