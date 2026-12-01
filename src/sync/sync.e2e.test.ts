@@ -313,6 +313,21 @@ describe("your own devices", () => {
     assert.deepEqual(await phone.trackNames(), ["Upstream"]);
   });
 
+  test("stopping sharing works even if another of your devices uploaded the tag", async () => {
+    const { laptop, phone } = await twoDevices();
+    const friend = device("friend");
+    const route = (await laptop.store.getTracks())[0];
+    const trip = await laptop.store.createTag("Trip", { shared: true });
+    await laptop.store.addTag("track", route.id!, trip.id);
+    await laptop.engine.syncCollection((await laptop.store.everythingTag())!.id); // the record, not the tag
+    await phone.sync(); // the phone creates the shared tag on the server
+    await friend.store.joinShared(viewLink(trip));
+    assert.equal((await friend.engine.syncAll())[0].status, "ok");
+
+    await laptop.engine.deleteRemote(trip.id);
+    assert.equal((await friend.engine.syncAll())[0].status, "gone");
+  });
+
   test("connecting with a view link is refused", async () => {
     const { everything } = await twoDevices();
     const other = device("other");

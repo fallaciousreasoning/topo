@@ -108,7 +108,7 @@ export class SyncEngine {
   async deleteRemote(collectionId: string) {
     const col = await this.db.tags.get(collectionId);
     if (!isEditable(col)) throw new Error("tag is read-only");
-    if (!col!.created) return;
+    // Don't skip this when our copy isn't uploaded yet: another of your devices may have created it.
     try {
       await this.api.deleteCollection(col!.id, col!.editSecret!);
     } catch (e) {
