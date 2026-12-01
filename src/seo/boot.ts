@@ -8,8 +8,8 @@
  * service worker's cached app shell instead (offline), it's looked up from
  * the same detail files the server uses.
  */
-import { Detail, DetailShard, routeFor } from './records'
-import { detailPath, parsePlacePath } from './urls'
+import { DetailShard, lookupDetail, routeFor } from './records'
+import { parsePlacePath } from './urls'
 
 const VIEW_STORAGE_KEY = 'map-view-info' // see src/routing/router.tsx
 
@@ -26,15 +26,6 @@ const withStoredView = (route: string) => {
     return params.toString()
 }
 
-const resolve = async (kind: Parameters<typeof detailPath>[0], id: string): Promise<Detail | null> => {
-    const shard: DetailShard = await fetch(detailPath(kind, id)).then(r => r.json())
-    const target = shard.items[id] ? id : shard.aliases?.[id]
-    if (!target) return null
-    if (shard.items[target]) return shard.items[target]
-    const aliased: DetailShard = await fetch(detailPath(kind, target)).then(r => r.json())
-    return aliased.items[target] ?? null
-}
-
 export const applyPlacePath = () => {
     const ref = parsePlacePath(location.pathname)
     if (!ref) return
@@ -48,7 +39,7 @@ export const applyPlacePath = () => {
     // Get off the /place URL straight away - the map opens wherever the user
     // last was, then flies to the place once it's resolved.
     history.replaceState(null, '', '/' + location.hash)
-    resolve(ref.kind, ref.id)
+    lookupDetail(path => fetch(path).then(r => r.json() as Promise<DetailShard>), ref.kind, ref.id)
         .then(detail => {
             if (detail) location.hash = withStoredView(routeFor(detail))
         })

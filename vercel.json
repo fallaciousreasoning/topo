@@ -6,6 +6,13 @@
   "devCommand": "vite --port $PORT",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/place/(.*)", "destination": "/api/place?path=$1" }
+    {
+      "source": "/place/(.*)",
+      "destination": "/api/place?path=$1"
+    },
+    {
+      "source": "/og/place/(.*)",
+      "destination": "/api/og?path=$1"
+    }
   ]
 }

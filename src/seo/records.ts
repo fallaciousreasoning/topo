@@ -4,7 +4,7 @@
  * into the app's hash route when the page came from the service worker's
  * cached shell instead).
  */
-import { locationRoute, PlaceKind, peakLabel } from './urls'
+import { detailPath, locationRoute, PlaceKind, peakLabel } from './urls'
 
 interface BaseDetail {
     name: string
@@ -75,7 +75,7 @@ export type IndexRow = [PlaceKind, string, string, string, number, number]
 
 export const LOCALITY_TYPES = new Set(['locality', 'town', 'village', 'city', 'suburb'])
 
-const zoomFor = (detail: Detail) => {
+export const zoomFor = (detail: Detail) => {
     if (detail.kind !== 'place') return 14
     switch (detail.type) {
         case 'national park':
@@ -100,3 +100,34 @@ export const routeLabel = (detail: Detail) =>
 
 export const routeFor = (detail: Detail) =>
     locationRoute(detail.lat, detail.lon, routeLabel(detail), zoomFor(detail))
+
+/** Finds a feature in the detail shards, following a hut's hutbagger-slug alias. */
+export const lookupDetail = async (
+    fetchShard: (path: string) => Promise<DetailShard>,
+    kind: PlaceKind,
+    id: string,
+): Promise<Detail | null> => {
+    const shard = await fetchShard(detailPath(kind, id))
+    if (shard.items[id]) return shard.items[id]
+    const alias = shard.aliases?.[id]
+    if (!alias) return null
+    const target = await fetchShard(detailPath(kind, alias))
+    return target.items[alias] ?? null
+}
+
+export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** DOC categories are mostly bare adjectives ("Serviced", "Standard") - make them read as a noun. */
+export const hutCategory = (category?: string) => {
+    if (!category) return 'Hut'
+    return /hut|shelter|biv|lodge|camp|bunkroom|house|cottage/i.test(category) ? category : `${category} hut`
+}
+
+export const placeTypeLabel = (type: string, name: string) =>
+    type === 'stream' && / River$/.test(name) ? 'River' : capitalise(type)
+
+export const typeLabel = (detail: Detail) => {
+    if (detail.kind === 'hut') return hutCategory(detail.category)
+    if (detail.kind === 'mountain') return 'Mountain'
+    return placeTypeLabel(detail.type, detail.name)
+}

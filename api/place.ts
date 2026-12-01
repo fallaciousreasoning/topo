@@ -14,8 +14,10 @@
  * stays tiny.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { Detail, DetailShard, IndexRow, LOCALITY_TYPES, routeFor } from '../src/seo/records'
-import { detailPath, parsePlacePath, PlaceKind, placePath, placeUrl, SITE_ORIGIN } from '../src/seo/urls'
+import {
+    capitalise, Detail, DetailShard, hutCategory, IndexRow, LOCALITY_TYPES, lookupDetail, placeTypeLabel, routeFor, typeLabel,
+} from '../src/seo/records'
+import { parsePlacePath, PlaceKind, placePath, placeUrl, SITE_ORIGIN } from '../src/seo/urls'
 
 type Request = IncomingMessage & { query?: Record<string, string | string[]> }
 
@@ -52,14 +54,8 @@ const requestedPath = (req: Request) => {
     return new URL(req.url ?? '/', 'http://x').pathname
 }
 
-const lookup = async (origin: string, kind: PlaceKind, id: string): Promise<Detail | null> => {
-    const shard = await fetchCached<DetailShard>(origin, detailPath(kind, id))
-    if (shard.items[id]) return shard.items[id]
-    const alias = shard.aliases?.[id]
-    if (!alias) return null
-    const target = await fetchCached<DetailShard>(origin, detailPath(kind, alias))
-    return target.items[alias] ?? null
-}
+const lookup = (origin: string, kind: PlaceKind, id: string) =>
+    lookupDetail(path => fetchCached<DetailShard>(origin, path), kind, id)
 
 // ---------------------------------------------------------------------------
 // Rendering
@@ -81,23 +77,6 @@ const paragraphs = (text?: string) => (text ?? '').split(/\n+/).map(l => l.trim(
     .map(l => `<p>${esc(l)}</p>`).join('')
 
 const firstLine = (text?: string) => text?.split(/\n/).map(l => l.trim()).find(Boolean)
-
-const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
-/** DOC categories are mostly bare adjectives ("Serviced", "Standard") - make them read as a noun. */
-const hutCategory = (category?: string) => {
-    if (!category) return 'Hut'
-    return /hut|shelter|biv|lodge|camp|bunkroom|house|cottage/i.test(category) ? category : `${category} hut`
-}
-
-const placeTypeLabel = (type: string, name: string) =>
-    type === 'stream' && / River$/.test(name) ? 'River' : capitalise(type)
-
-const typeLabel = (detail: Detail) => {
-    if (detail.kind === 'hut') return hutCategory(detail.category)
-    if (detail.kind === 'mountain') return 'Mountain'
-    return placeTypeLabel(detail.type, detail.name)
-}
 
 const KIND_LABELS: Record<string, string> = { hut: 'Hut', mountain: 'Mountain' }
 const formatKm = (km: number) => km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`
@@ -270,7 +249,7 @@ const renderBody = (detail: Detail, route: string, nearby: { row: IndexRow, km: 
     return `${STYLE}<main id="seo">${parts.join('\n')}</main>`
 }
 
-const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: string, description: string, indexed: boolean) => {
+const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: string, description: string, indexed: boolean, imageUrl: string) => {
     const title = `${detail.name} · ${typeLabel(detail)} · NZ Topo`
     const tags = [
         `<title>${esc(title)}</title>`,
@@ -282,8 +261,16 @@ const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: st
         `<meta property="og:title" content="${esc(detail.name)}">`,
         `<meta property="og:description" content="${esc(description)}">`,
         `<meta property="og:url" content="${esc(canonicalUrl)}">`,
-        detail.kind === 'hut' && detail.image ? `<meta property="og:image" content="${esc(detail.image)}">` : '',
-        `<meta name="twitter:card" content="summary">`,
+        // Map card rendered by api/og.ts.
+        `<meta property="og:image" content="${esc(imageUrl)}">`,
+        `<meta property="og:image:type" content="image/jpeg">`,
+        `<meta property="og:image:width" content="1200">`,
+        `<meta property="og:image:height" content="630">`,
+        `<meta property="og:image:alt" content="${esc(`Topo map of ${detail.name}`)}">`,
+        `<meta name="twitter:card" content="summary_large_image">`,
+        `<meta name="twitter:title" content="${esc(detail.name)}">`,
+        `<meta name="twitter:description" content="${esc(description)}">`,
+        `<meta name="twitter:image" content="${esc(imageUrl)}">`,
         // A duplicate (canonical points elsewhere) relies on the canonical alone -
         // Google advises against combining it with noindex.
         indexed || detail.canonical ? '' : `<meta name="robots" content="noindex, follow">`,
@@ -367,7 +354,9 @@ export default async function handler(req: Request, res: ServerResponse) {
 
     const html = inject(
         shell,
-        renderHead(detail, url, canonicalUrl, route, description, detail.indexed),
+        // The request's own origin rather than SITE_ORIGIN, so previews (and
+        // `vercel dev`) get cards from their own deployment.
+        renderHead(detail, url, canonicalUrl, route, description, detail.indexed, `${origin}/og${ownPath}`),
         renderBody(detail, route, nearby, localityName),
     )
     send(res, 200, html, { 'Content-Type': 'text/html; charset=utf-8', ...CACHE_HEADERS })
