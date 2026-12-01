@@ -21,6 +21,11 @@ nationwide; `Hill` - 9k+ entries - is what this app's peaks overlay has always a
 (used only by OSM `mountain_pass=yes` features in `update_landforms.py`) - this remapping only
 affects how *gazetteer* entries land, not that OSM-sourced type.
 
+Each record carries LINZ's `name_id` as `id` - the stable key for the `/place/:id` SEO pages, so
+don't drop it. The same run also writes `data/seo/places-text.json.gz` (status, district,
+description, name origin per id), which only `scripts/build-seo.ts` reads - kept out of this file so
+it stays small.
+
 ## `ridges.json`
 
     python scripts/update_ridges.py

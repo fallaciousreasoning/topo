@@ -8,6 +8,7 @@ import SearchSection from './sections/SearchSection'
 import { consumeSharedGPXFiles } from './utils/shareTarget'
 import { startSync } from './sync'
 import { ShareLinkHandler } from './sync/ui'
+import { applyPlacePath } from './seo/boot'
 
 function App() {
     return <Context>
@@ -16,6 +17,9 @@ function App() {
         <Analytics />
     </Context>
 }
+
+// Before the first render - the router reads the URL when it mounts.
+applyPlacePath()
 
 createRoot(document.body).render(<App />)
 

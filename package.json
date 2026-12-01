@@ -4,13 +4,12 @@
   "scripts": {
     "watch:tailwind": "cross-env ROLLUP_WATCH=1 postcss src/tailwind.pcss -o public/build/tailwind.css -w",
     "build:tailwind": "postcss src/tailwind.pcss -o public/build/tailwind.css",
-    "build": "npm run build:tailwind && vite build",
-    "build:prerender": "npm run build && tsx scripts/generate-sitemap.ts && tsx scripts/prerender.ts",
+    "build": "npm run build:tailwind && vite build && npm run build:seo",
     "dev": "vite",
     "start": "sirv public",
-    "generate:sitemap": "tsx scripts/generate-sitemap.ts",
     "test": "tsx --test src/sync/codec.test.ts src/sync/clock.test.ts src/sync/migration.test.ts",
-    "test:sync": "tsx --test src/sync/sync.e2e.test.ts"
+    "test:sync": "tsx --test src/sync/sync.e2e.test.ts",
+    "build:seo": "tsx scripts/build-seo.ts"
   },
   "devDependencies": {
     "@types/human-date": "1.4.0",

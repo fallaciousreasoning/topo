@@ -4,7 +4,12 @@
 Fetches the official NZGB Gazetteer (LINZ Data Service layer 51681, "NZ
 Place Names (NZGB)") and writes it out as public/data/places.json, in the
 same {name, type, lat, lon} shape osm_features.load_fallback_points and the
-other update_*.py scripts already expect.
+other update_*.py scripts already expect, plus LINZ's name_id as `id`.
+
+Longer gazetteer text (status, district, description, name origin) goes to
+data/seo/places-text.json.gz instead, read only by scripts/build-seo.ts for
+the server-rendered /place pages - kept out of places.json so that file (which
+ships in public/data) stays small.
 
 Supersedes the old approach (curl'ing a static snapshot from a third-party
 GitHub mirror, fallaciousreasoning/nz-place-search) with a live pull straight
@@ -26,12 +31,15 @@ mountain_pass=yes features in update_landforms.py) - this remapping only
 affects how *gazetteer* entries land, not that OSM-sourced type.
 """
 
+import gzip
 import json
+import re
 
 from linz_features import fetch_wfs
 
 CACHE_DIR = '.cache/places'
 LAYER_ID = 51681
+TEXT_PATH = './data/seo/places-text.json.gz'
 
 TYPE_OVERRIDES = {
     'hill': 'peak',
@@ -51,7 +59,31 @@ def to_record(feature):
     output_type = feat_type.lower()
     output_type = TYPE_OVERRIDES.get(output_type, output_type)
 
-    return {'name': name, 'lat': lat, 'lon': lon, 'type': output_type}
+    # name_id is LINZ's own stable id for this name record - the /place/:id
+    # page URLs (api/place.ts) are keyed on it, so it must survive re-pulls.
+    return {'name': name, 'lat': lat, 'lon': lon, 'type': output_type, 'id': properties.get('name_id')}
+
+
+def strip_boilerplate(description):
+    """Drops the trailing map-sheet list ("Feature shown on: NZMS260 ...")
+    most gazetteer descriptions end with - meaningless to a reader."""
+    if not description:
+        return None
+    return re.sub(r'\s*Feature shown on:.*$', '', description, flags=re.S).strip() or None
+
+
+def to_text(feature):
+    """Longer gazetteer text for the server-rendered SEO pages only - kept out
+    of places.json (which ships in public/data and feeds every other
+    update_*.py script) so that file stays small."""
+    properties = feature['properties']
+    text = {
+        'status': properties.get('status'),
+        'district': properties.get('territorial_authority') or properties.get('land_district'),
+        'description': strip_boilerplate(properties.get('info_description')),
+        'origin': properties.get('info_origin'),
+    }
+    return {k: v for k, v in text.items() if v}
 
 
 def download_places():
@@ -68,6 +100,19 @@ def download_places():
         json.dump(places, f)
 
     print(f'Wrote {len(places)} places to {out_path}')
+
+    texts = {}
+    for feature in features:
+        name_id = feature['properties'].get('name_id')
+        text = to_text(feature)
+        if name_id is not None and text:
+            texts[str(name_id)] = text
+
+    # mtime=0 so re-running with unchanged data produces an identical file.
+    with open(TEXT_PATH, 'wb') as raw, gzip.GzipFile(fileobj=raw, mode='wb', mtime=0) as f:
+        f.write(json.dumps(texts, ensure_ascii=False).encode())
+
+    print(f'Wrote gazetteer text for {len(texts)} places to {TEXT_PATH}')
 
 
 if __name__ == '__main__':
