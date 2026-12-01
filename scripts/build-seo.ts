@@ -23,7 +23,7 @@ import { gunzipSync } from 'node:zlib'
 import type { Hut } from '../src/layers/huts'
 import type { Mountain } from '../src/layers/mountains'
 import { DetailShard, Detail, HutDetail, IndexRow, LOCALITY_TYPES, MountainDetail, PlaceDetail } from '../src/seo/records'
-import { hutbaggerSlug, hutId, mountainId, PlaceKind, placePath, placeUrl, SHARD_COUNTS, shardOf } from '../src/seo/urls'
+import { hutbaggerSlug, hutId, PlaceKind, placePath, placeUrl, SHARD_COUNTS, shardOf } from '../src/seo/urls'
 
 // Run from the repo root (npm scripts always are).
 const ROOT = process.cwd()
@@ -69,7 +69,7 @@ const distanceKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
 
 const round = (n: number, dp = 6) => Math.round(n * 10 ** dp) / 10 ** dp
 
-interface PlaceRecord { name: string, lat: number, lon: number, type: string, id: number }
+interface PlaceRecord { name: string, lat: number, lon: number, type: string, id: number, featId: number }
 interface PlaceText { status?: string, district?: string, description?: string, origin?: string }
 
 const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, 'utf8'))
@@ -115,8 +115,8 @@ const buildHuts = (huts: Hut[]) => {
 const buildMountains = (mountains: Record<string, Mountain>) => {
     const details: MountainDetail[] = []
     for (const mountain of Object.values(mountains)) {
-        const id = mountainId(mountain.link)
-        if (!id || !mountain.latlng) continue
+        if (mountain.nid === undefined || mountain.nid === null || !mountain.latlng) continue
+        const id = String(mountain.nid)
         const lat = Number(mountain.latlng[0])
         const lon = Number(mountain.latlng[1])
         if (isNaN(lat) || isNaN(lon)) continue
@@ -171,13 +171,45 @@ const makeGrid = <T extends { lat: number, lon: number }>(items: T[], cellDeg = 
     }
 }
 
+const isSuperseded = (status?: string) => /Replaced|Discontinued/.test(status ?? '')
+
+/** Which of a feature's names its page goes by: official first, then any
+ * current unofficial name, then replaced/discontinued ones. */
+const nameRank = (status?: string) =>
+    isSuperseded(status) ? 2 : status?.startsWith('Official') ? 0 : 1
+
 const buildPlaces = (places: PlaceRecord[], texts: Record<string, PlaceText>, mountains: MountainDetail[]) => {
-    const mountainGrid = makeGrid(mountains)
-    const details: PlaceDetail[] = []
+    // Only climbnz pages that are themselves indexed can stand in for a
+    // gazetteer peak - otherwise a named peak (Mount Kirk) sitting on a
+    // placeholder climbnz entry ("Pt 1436") ends up with no indexed page at all.
+    const mountainGrid = makeGrid(mountains.filter(m => m.indexed))
+
+    // One page per feature (feat_id), not per name record - see
+    // update_places.py. The page takes the feature's current name.
+    const byFeature = new Map<number, PlaceRecord[]>()
     for (const place of places) {
-        if (place.id === undefined || place.id === null) continue
-        const id = String(place.id)
-        const text = texts[id] ?? {}
+        if (place.featId === undefined || place.featId === null) continue
+        const names = byFeature.get(place.featId)
+        if (names) names.push(place)
+        else byFeature.set(place.featId, [place])
+    }
+
+    const details: PlaceDetail[] = []
+    for (const [featId, records] of byFeature) {
+        const ranked = [...records].sort((a, b) =>
+            nameRank(texts[String(a.id)]?.status) - nameRank(texts[String(b.id)]?.status))
+        const place = ranked[0]
+        const id = String(featId)
+        const ownText = texts[String(place.id)] ?? {}
+        // Fall back to another name record's text when the current one has none.
+        const text: PlaceText = {
+            ...ownText,
+            description: ownText.description ?? ranked.map(r => texts[String(r.id)]?.description).find(Boolean),
+            district: ownText.district ?? ranked.map(r => texts[String(r.id)]?.district).find(Boolean),
+        }
+        const otherNames = ranked.slice(1).filter(r => r.name.trim() !== place.name.trim())
+        const altNames = [...new Set(otherNames.filter(r => !isSuperseded(texts[String(r.id)]?.status)).map(r => r.name.trim()))]
+        const formerNames = [...new Set(otherNames.filter(r => isSuperseded(texts[String(r.id)]?.status)).map(r => r.name.trim()))]
         const lat = Number(place.lat)
         const lon = Number(place.lon)
 
@@ -190,7 +222,7 @@ const buildPlaces = (places: PlaceRecord[], texts: Record<string, PlaceText>, mo
 
         const typeIndexed = INDEXED_PLACE_TYPES.has(place.type) ||
             (place.type === 'stream' && / River$/.test(place.name))
-        const superseded = /Replaced|Discontinued/.test(text.status ?? '')
+        const superseded = isSuperseded(text.status)
 
         details.push({
             kind: 'place',
@@ -202,6 +234,8 @@ const buildPlaces = (places: PlaceRecord[], texts: Record<string, PlaceText>, mo
             indexed: typeIndexed && !superseded && !canonical && inNZ(lat, lon),
             canonical,
             ...text,
+            altNames: altNames.length ? altNames : undefined,
+            formerNames: formerNames.length ? formerNames : undefined,
         })
     }
     return details
@@ -274,7 +308,12 @@ const main = async () => {
     const all: Detail[] = [...hutResult.details, ...mountainDetails, ...placeDetails]
     const rows: IndexRow[] = all
         .filter(d => d.indexed || (d.kind === 'place' && LOCALITY_TYPES.has(d.type) && !d.canonical))
-        .map(d => [d.kind, d.id, d.name, d.kind === 'place' ? d.type : d.kind, round(d.lat, 5), round(d.lon, 5)])
+        .map(d => {
+            const row: IndexRow = [d.kind, d.id, d.name, d.kind === 'place' ? d.type : d.kind, round(d.lat, 5), round(d.lon, 5)]
+            const otherNames = d.kind === 'place' ? [...(d.altNames ?? []), ...(d.formerNames ?? [])] : []
+            if (otherNames.length) row.push(otherNames)
+            return row
+        })
     await writeFile(join(DIST, 'seo', 'index.json'), JSON.stringify(rows))
     console.log(`  index: ${rows.length} rows`)
 

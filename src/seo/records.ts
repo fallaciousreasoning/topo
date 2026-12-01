@@ -58,6 +58,10 @@ export interface PlaceDetail extends BaseDetail {
     district?: string
     description?: string
     origin?: string
+    /** The feature's other current names (alternative / te reo / dual). */
+    altNames?: string[]
+    /** Names it used to go by (LINZ "Replaced" / "Discontinued"). */
+    formerNames?: string[]
 }
 
 export type Detail = HutDetail | MountainDetail | PlaceDetail
@@ -70,8 +74,9 @@ export interface DetailShard {
 }
 
 /** dist/seo/index.json - every indexed feature, for "nearby" links and the
- * nearest-locality line. Rows are [kind, id, name, type, lat, lon]. */
-export type IndexRow = [PlaceKind, string, string, string, number, number]
+ * nearest-locality line. Rows are [kind, id, name, type, lat, lon], plus the
+ * feature's other names when it has any (src/seo/placeLink.ts matches on them). */
+export type IndexRow = [PlaceKind, string, string, string, number, number, string[]?]
 
 export const LOCALITY_TYPES = new Set(['locality', 'town', 'village', 'city', 'suburb'])
 

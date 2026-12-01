@@ -4,15 +4,20 @@
  * maps to its real, indexable URL, and how that URL maps back to the app's
  * hash route.
  *
- * Every id is the source's own:
+ * Every id is the source's own, chosen to survive renames:
  *   /place/hut/100062554/woolshed-creek-hut   DOC assetId (+ readable slug)
- *   /place/hut/shutes-hut                     hutbagger slug (huts DOC doesn't list)
- *   /place/mountain/nz/si/.../red-hill        climbnz page path (already readable)
- *   /place/5087/mount-richards                LINZ gazetteer name_id (+ slug)
+ *   /place/hut/shutes-hut                     hutbagger slug (huts DOC doesn't list -
+ *                                             hutbagger has no numeric id)
+ *   /place/mountain/6217/red-hill             climbnz Drupal node id (its page path
+ *                                             changes when a peak/range is renamed)
+ *   /place/13700/lake-moreton                 LINZ gazetteer feat_id - the feature,
+ *                                             not the name record (name_id), so a
+ *                                             renamed feature keeps its URL
  *
  * Trailing slugs are cosmetic - lookups go by id alone, and a wrong/missing
  * slug redirects to the canonical URL. The kind segment is there because the
- * id spaces collide (DOC asset ids and LINZ name ids are both plain integers).
+ * id spaces collide (DOC asset ids, climbnz node ids and LINZ feature ids are
+ * all plain integers).
  */
 
 export const SITE_ORIGIN = 'https://topos.nz'
@@ -36,7 +41,6 @@ export const slugify = (name: string) =>
         .replace(/^-+|-+$/g, '')
 
 const HUTBAGGER_PREFIX = 'https://hutbagger.co.nz/huts/'
-const CLIMBNZ_PREFIX = 'https://climbnz.org.nz/'
 
 export const hutbaggerSlug = (hutbaggerUrl?: string) =>
     hutbaggerUrl?.startsWith(HUTBAGGER_PREFIX) ? hutbaggerUrl.slice(HUTBAGGER_PREFIX.length) : undefined
@@ -45,16 +49,13 @@ export const hutbaggerSlug = (hutbaggerUrl?: string) =>
 export const hutId = (hut: { assetId?: number, hutbaggerUrl?: string }) =>
     hut.assetId !== undefined ? String(hut.assetId) : hutbaggerSlug(hut.hutbaggerUrl)
 
-export const mountainId = (link: string) =>
-    link.startsWith(CLIMBNZ_PREFIX) ? link.slice(CLIMBNZ_PREFIX.length).replace(/\/+$/, '') : undefined
-
 export const placePath = (kind: PlaceKind, id: string, name: string) => {
     switch (kind) {
         case 'hut':
             // hutbagger slugs are already the name - don't repeat it.
             return /^\d+$/.test(id) ? `/place/hut/${id}/${slugify(name)}` : `/place/hut/${id}`
         case 'mountain':
-            return `/place/mountain/${id}`
+            return `/place/mountain/${id}/${slugify(name)}`
         case 'place':
             return `/place/${id}/${slugify(name)}`
     }
@@ -72,8 +73,8 @@ export const parsePlacePath = (pathname: string): PlaceRef | null => {
     if (parts[1] === 'hut' && parts.length >= 3 && parts.length <= 4) {
         return { kind: 'hut', id: parts[2], slug: parts[3] }
     }
-    if (parts[1] === 'mountain' && parts.length >= 3) {
-        return { kind: 'mountain', id: parts.slice(2).join('/') }
+    if (parts[1] === 'mountain' && /^\d+$/.test(parts[2] ?? '') && parts.length <= 4) {
+        return { kind: 'mountain', id: parts[2], slug: parts[3] }
     }
     if (/^\d+$/.test(parts[1] ?? '') && parts.length <= 3) {
         return { kind: 'place', id: parts[1], slug: parts[2] }

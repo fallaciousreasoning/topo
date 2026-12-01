@@ -4,7 +4,8 @@
 Fetches the official NZGB Gazetteer (LINZ Data Service layer 51681, "NZ
 Place Names (NZGB)") and writes it out as public/data/places.json, in the
 same {name, type, lat, lon} shape osm_features.load_fallback_points and the
-other update_*.py scripts already expect, plus LINZ's name_id as `id`.
+other update_*.py scripts already expect, plus LINZ's name_id as `id` and
+feat_id as `featId`.
 
 Longer gazetteer text (status, district, description, name origin) goes to
 data/seo/places-text.json.gz instead, read only by scripts/build-seo.ts for
@@ -59,9 +60,14 @@ def to_record(feature):
     output_type = feat_type.lower()
     output_type = TYPE_OVERRIDES.get(output_type, output_type)
 
-    # name_id is LINZ's own stable id for this name record - the /place/:id
-    # page URLs (api/place.ts) are keyed on it, so it must survive re-pulls.
-    return {'name': name, 'lat': lat, 'lon': lon, 'type': output_type, 'id': properties.get('name_id')}
+    # LINZ's ids: name_id is this name record, feat_id the feature it names.
+    # A rename makes a new name record on the same feature (Lake Morton ->
+    # Lake Moreton), so the /place/:id page URLs (api/place.ts) are keyed on
+    # featId - scripts/build-seo.ts groups a feature's names back together.
+    return {
+        'name': name, 'lat': lat, 'lon': lon, 'type': output_type,
+        'id': properties.get('name_id'), 'featId': properties.get('feat_id'),
+    }
 
 
 def strip_boilerplate(description):

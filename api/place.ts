@@ -145,6 +145,10 @@ const jsonLd = (detail: Detail, url: string, description: string) => {
         },
     }
     if (detail.kind === 'hut' && detail.image) data.image = detail.image
+    if (detail.kind === 'place') {
+        const otherNames = [...(detail.altNames ?? []), ...(detail.formerNames ?? [])]
+        if (otherNames.length) data.alternateName = otherNames
+    }
     // Keep "</script>" (or any "<") inside a string from closing the tag.
     return JSON.stringify(data).replace(/</g, '\\u003c')
 }
@@ -213,6 +217,8 @@ const renderBody = (detail: Detail, route: string, nearby: { row: IndexRow, km: 
         if (detail.access) parts.push(`<h2>Access</h2>${paragraphs(detail.access)}`)
     }
     if (detail.kind === 'place') {
+        const aka = [...(detail.altNames ?? []), ...(detail.formerNames ?? []).map(n => `${n} (former name)`)]
+        if (aka.length) parts.push(`<p class="sub">Also known as ${aka.map(esc).join(', ')}</p>`)
         if (detail.description) parts.push(`<p>${esc(detail.description)}</p>`)
         if (detail.origin) parts.push(`<h2>Name origin</h2><p>${esc(detail.origin)}</p>`)
     }
