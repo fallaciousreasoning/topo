@@ -68,25 +68,11 @@ export default function PreviewSection() {
         {preview?.status === "error" && <p className="text-red-700">{preview.error}</p>}
 
         {data && (
-          <>
-            <p className="text-sm text-gray-600">
-              {canEdit
-                ? "Shared with you, and you can edit it. It's only shown on the map for now; add it to keep it. Changes you make will sync to everyone with the link."
-                : "Shared with you. It's only shown on the map for now; add it to keep it and get any updates."}
-            </p>
-            {data.tracks.map((t) => (
-              <TrackInfo key={t.uid} track={t} onClick={() => focus({ tracks: [t], points: [] })} />
-            ))}
-            {data.points.map((p) => (
-              <Card key={p.uid} onClick={() => focus({ tracks: [], points: [p] })}>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color ?? "#3b82f6" }} />
-                  <h3 className="font-medium flex-1 truncate">{p.name || "Untitled point"}</h3>
-                </div>
-                {p.description && <p className="text-sm text-gray-600 whitespace-pre-line mt-1">{p.description}</p>}
-              </Card>
-            ))}
-          </>
+          <p className="text-sm text-gray-600">
+            {canEdit
+              ? "Shared with you, and you can edit it. It's only shown on the map for now; add it to keep it. Changes you make will sync to everyone with the link."
+              : "Shared with you. It's only shown on the map for now; add it to keep it and get any updates."}
+          </p>
         )}
 
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
@@ -103,6 +89,23 @@ export default function PreviewSection() {
           )}
           <SmallButton variant="plain" onClick={close}>Close</SmallButton>
         </div>
+
+        {data && (
+          <>
+            {data.tracks.map((t) => (
+              <TrackInfo key={t.uid} track={t} onClick={() => focus({ tracks: [t], points: [] })} />
+            ))}
+            {data.points.map((p) => (
+              <Card key={p.uid} onClick={() => focus({ tracks: [], points: [p] })}>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color ?? "#3b82f6" }} />
+                  <h3 className="font-medium flex-1 truncate">{p.name || "Untitled point"}</h3>
+                </div>
+                {p.description && <p className="text-sm text-gray-600 whitespace-pre-line mt-1">{p.description}</p>}
+              </Card>
+            ))}
+          </>
+        )}
       </div>
     </Section>
   );
