@@ -3,7 +3,6 @@ import React from "react"
 import Source from "../map/Source"
 import Layer from "../map/Layer"
 import { useMap } from "../map/Map"
-import { useMatchingSelectedShape } from "../utils/selectedShapeSignal"
 
 export default function () {
     const params = useParams()
@@ -15,11 +14,10 @@ export default function () {
     const lat = locationMatch ? parseFloat(locationMatch[1]) : null
     const lng = locationMatch ? parseFloat(locationMatch[2]) : null
 
-    // A polygon/line result gets its own outline (see SelectedShapeHighlight)
-    // instead of a pin - the outline alone conveys its real shape better
-    // than pin-plus-outline together would.
-    const highlightedShape = useMatchingSelectedShape(lat, lng)
-    const show = lat !== null && lng !== null && !highlightedShape
+    // Always show the pin, even when a polygon/line outline is also drawn
+    // (see SelectedShapeHighlight) - the pin marks the exact point pressed,
+    // the outline the shape of the feature it falls in.
+    const show = lat !== null && lng !== null
 
     React.useEffect(() => {
         if (!map) return

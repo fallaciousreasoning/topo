@@ -3,6 +3,7 @@ import Source from "../map/Source"
 import Layer from "../map/Layer"
 import { useParams } from "../routing/router"
 import { useMatchingSelectedShape } from "../utils/selectedShapeSignal"
+import { useMap } from "../map/Map"
 
 /** Highlights the real line/polygon geometry of a selected search result (see
  * SearchSection.tsx) in red - a plain lat/lon pin doesn't convey a whole
@@ -12,6 +13,7 @@ import { useMatchingSelectedShape } from "../utils/selectedShapeSignal"
  * hut, ...) the stale shape no longer matches and stops rendering. */
 export default function SelectedShapeHighlight() {
     const params = useParams()
+    const { map } = useMap()
 
     const isLocationPage = params.page?.startsWith('location/')
     const locationMatch = isLocationPage ? params.page?.match(/^location\/([-\d.]+)\/([-\d.]+)/) : null
@@ -21,6 +23,10 @@ export default function SelectedShapeHighlight() {
     const geometry = useMatchingSelectedShape(lat, lon)
     if (!geometry) return null
 
+    // The shape usually resolves after the pin (MapLabel) is already on the
+    // map, so insert below it - otherwise the outline draws over the pin.
+    const beforeId = map.getLayer('map-label-pin') ? 'map-label-pin' : undefined
+
     const data: GeoJSON.FeatureCollection = {
         type: 'FeatureCollection',
         features: [{ type: 'Feature', geometry, properties: {} }],
@@ -28,7 +34,7 @@ export default function SelectedShapeHighlight() {
 
     return (
         <Source id="selected-shape-highlight" spec={{ type: 'geojson', data }}>
-            <Layer layer={{
+            <Layer beforeId={beforeId} layer={{
                 id: 'selected-shape-highlight-fill',
                 type: 'fill',
                 source: 'selected-shape-highlight',
@@ -38,7 +44,7 @@ export default function SelectedShapeHighlight() {
                     'fill-opacity': 0.1,
                 }
             }} />
-            <Layer layer={{
+            <Layer beforeId={beforeId} layer={{
                 id: 'selected-shape-highlight-line',
                 type: 'line',
                 source: 'selected-shape-highlight',

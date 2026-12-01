@@ -23,9 +23,8 @@ export function setSelectedShape(lat: number, lon: number, geometry: GeoJSON.Geo
 
 /** The selected shape's geometry, but only if (lat, lon) is still the same
  * location it was selected at - null once the view has moved on to
- * something else. Used both to draw the highlight (SelectedShapeHighlight)
- * and to suppress the plain pin for it (MapLabel), so a shaped result shows
- * only the outline, not pin-plus-outline. */
+ * something else. Used to draw the highlight (SelectedShapeHighlight); the
+ * pin (MapLabel) is drawn alongside it. */
 export function useMatchingSelectedShape(lat: number | null, lon: number | null): GeoJSON.Geometry | null {
   const [, rerender] = React.useReducer(x => x + 1, 0);
   React.useEffect(() => {
