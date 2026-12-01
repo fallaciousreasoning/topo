@@ -7,6 +7,7 @@ import { itemStore } from "../caches/indexeddb";
 import { Tag, hasKeys } from "../caches/schema";
 import { useRouteUpdater } from "../routing/router";
 import { ShareLink, parseShareLink } from "./links";
+import { openPreview } from "./preview";
 
 export const tagName = (t: Tag | undefined) => t?.name?.trim() || "Untitled";
 
@@ -97,8 +98,17 @@ export function ShareLinkHandler() {
   useEffect(() => {
     const check = () => {
       const params = new URLSearchParams(location.hash.slice(1));
+      const show = params.get("show");
+      if (show !== null) {
+        const link = parseShareLink(show);
+        if (link) {
+          openPreview({ id: link.id, key: link.key });
+          updateRoute({ page: "preview" }, true);
+          return;
+        }
+      }
       const device = params.get("device");
-      const raw = device ?? params.get("share");
+      const raw = device ?? params.get("share") ?? show;
       if (raw === null) return;
       const link = parseShareLink(raw);
       setPending(link ? { ...link, device: device !== null } : { invalid: true });

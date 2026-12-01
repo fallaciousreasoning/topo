@@ -25,6 +25,7 @@ import { SyncApi, SyncHttpError, WireChange } from "./api";
 import { HybridClock, compareClocks } from "./clock";
 import { CollectionMeta, TagRecord, decode, encodeCollectionMeta, encodePoint, encodeTagRecord, encodeTrack } from "./codec";
 import { CollectionKeys, collectionKeys, fromB64, toB64 } from "./crypto";
+import type { ShareLink } from "./links";
 import { isEditable } from "./items";
 import { Syncable, payloadOf } from "./syncable";
 import type { Track } from "../tracks/track";
@@ -51,6 +52,13 @@ interface PushPlan {
   items: { entry: OutboxEntry; change: WireChange }[];
   nameClock?: string;
   dropped: string[];
+}
+
+/** What a link currently holds, read without saving anything (see SyncEngine.peek). */
+export interface Peeked {
+  name?: string;
+  tracks: Track[];
+  points: Point[];
 }
 
 export interface SyncResult {
@@ -102,6 +110,35 @@ export class SyncEngine {
       this.#running = null;
     });
     return this.#running;
+  }
+
+  /**
+   * Reads a shared tag's current contents without saving anything locally: for previewing a link
+   * on the map before (or without) adding it. Throws SyncHttpError 404 if the link is dead.
+   */
+  async peek(link: ShareLink): Promise<Peeked> {
+    const keys = await collectionKeys(link.key);
+    const metaRid = await keys.rid(META_UID);
+    const items = new Map<string, Extract<Incoming, { type: "item" }>>();
+    let name: string | undefined;
+    let cursor = 0;
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const res = await this.api.sync(link.id, keys.readToken, cursor, []);
+      for (const ch of await this.#open(keys, metaRid, res.changes, false)) {
+        if (ch.type === "meta") name = ch.meta.name;
+        else if (ch.type === "item") items.set(ch.rid, ch);
+        else if (ch.type === "tombstone") items.delete(ch.rid);
+      }
+      cursor = res.cursor;
+      if (!res.more) break;
+    }
+    const all = [...items.values()];
+    const plain = (i: Item) => ({ ...(payloadOf(i) as unknown as Item), uid: i.uid });
+    return {
+      name,
+      tracks: all.filter((i) => i.kind === "track").map((i) => plain(i.item) as Track),
+      points: all.filter((i) => i.kind === "point").map((i) => ({ tags: [], ...plain(i.item) }) as Point),
+    };
   }
 
   /** Deletes a collection on the server (editors only). The caller then leaves it locally. */

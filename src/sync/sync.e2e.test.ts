@@ -335,6 +335,38 @@ describe("your own devices", () => {
   });
 });
 
+describe("previewing a link", () => {
+  test("peek shows what a link holds without saving anything", async () => {
+    const a = device("a");
+    const viewer = device("viewer");
+    const tag = await a.store.createTag("Weekend", { shared: true });
+    const t = await a.addTrack({ name: "Loop", color: "#ff0000" }, tag.id);
+    await a.addPoint({ name: "Hut", description: "12 bunks" }, tag.id);
+    const gone = await a.addPoint({ name: "Removed" }, tag.id);
+    await a.store.addTagByName("track", t.id!, "private");
+    await a.sync();
+    await a.store.removeTag("point", gone.id!, tag.id);
+    await a.sync();
+
+    const peeked = await viewer.engine.peek(viewLink(tag));
+    assert.equal(peeked.name, "Weekend");
+    assert.deepEqual(peeked.tracks.map((x) => [x.name, x.color, x.coordinates.length]), [["Loop", "#ff0000", 2]]);
+    assert.deepEqual(peeked.points.map((x) => [x.name, x.description]), [["Hut", "12 bunks"]]);
+    assert.equal((peeked.tracks[0] as any).tags, undefined, "no tags travel with a shared item");
+    assert.deepEqual(await viewer.store.getTags(), [], "nothing saved");
+    assert.deepEqual(await viewer.store.getTracks(), []);
+    assert.equal(await viewer.db.members.count(), 0);
+  });
+
+  test("peeking a deleted link fails with 404", async () => {
+    const a = device("a");
+    const tag = await a.store.createTag("Temp", { shared: true });
+    await a.sync();
+    await a.engine.deleteRemote(tag.id);
+    await assert.rejects(device("v").engine.peek(viewLink(tag)), (e: any) => e.status === 404);
+  });
+});
+
 describe("one-click share", () => {
   test("sharing an item makes a collection named after it, and reuses it next time", async () => {
     const a = device("a");
