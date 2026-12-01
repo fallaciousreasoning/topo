@@ -1,0 +1,16 @@
+{
+  "name": "topo-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply topo-sync --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply topo-sync --remote && wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "wrangler": "4.169.1"
+  }
+}

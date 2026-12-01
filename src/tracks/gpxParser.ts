@@ -17,6 +17,11 @@ function parseTrackColor(el: Element): string | undefined {
   return undefined;
 }
 
+/** Drops consecutive duplicate points (Strava etc. repeat the last fix while you're stopped). */
+function dedupe(coords: [number, number][]): [number, number][] {
+  return coords.filter((c, i) => i === 0 || c[0] !== coords[i - 1][0] || c[1] !== coords[i - 1][1]);
+}
+
 export interface GPXParseResult {
   tracks: Track[];
   points: Point[];
@@ -66,7 +71,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
     });
 
     if (coordinates.length > 0) {
-      tracks.push({ name, color, coordinates });
+      tracks.push({ name, color, coordinates: dedupe(coordinates) });
     }
   });
 
@@ -88,7 +93,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
     });
 
     if (coordinates.length > 0) {
-      tracks.push({ name, color, coordinates });
+      tracks.push({ name, color, coordinates: dedupe(coordinates) });
     }
   });
 

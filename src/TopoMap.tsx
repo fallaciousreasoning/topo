@@ -35,6 +35,9 @@ import TrackSection from "./sections/TrackSection";
 import PointsSection from "./sections/PointsSection";
 import PointSection from "./sections/PointSection";
 import DownloadsSection from "./sections/DownloadsSection";
+import TagsSection from "./sections/TagsSection";
+import TagSection from "./sections/TagSection";
+import JoinSection from "./sections/JoinSection";
 import Mountains from "./layers/mountains";
 import SectionContainer from "./sections/SectionContainer";
 import { HILLSHADE_FLOOR_ID, CONTOUR_FLOOR_ID, OVERLAY_FLOOR_ID } from "./map/overlayFloor";
@@ -171,6 +174,9 @@ export default function TopoMap() {
         <PointSection />
         <LocationSection />
         <DownloadsSection />
+        <TagsSection />
+        <TagSection />
+        <JoinSection />
       </SectionContainer>
 
       <PositionSyncer />

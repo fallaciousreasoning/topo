@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "topo-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "api.topos.nz", "custom_domain": true }],
+
+  // Encrypted track/point sync. The server only sees ciphertext; see README.md.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "topo-sync",
+      "database_id": "cfb0e6e8-4de2-4df2-ba37-d979f8daa9ea",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Per-IP limits. namespace_id just needs to be unique within the account.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SYNC_LIMIT", "namespace_id": "4102", "simple": { "limit": 120, "period": 60 } }
+  ],
+
+  // Daily purge of tombstones older than TOMBSTONE_DAYS.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": { "TOMBSTONE_DAYS": "90" }
+}

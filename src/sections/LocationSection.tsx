@@ -21,6 +21,7 @@ import { getHuntingBlockByName, HuntingBlock } from "../layers/hunting";
 import TopoText from "../components/TopoText";
 import { repeatString } from "../utils/array";
 import ImageGallery from "../components/ImageGallery";
+import { useShareItem } from "../components/ShareItemButton";
 import { setSelectedShape } from "../utils/selectedShapeSignal";
 
 const joinBits = (bits: (string | number | boolean | null | undefined)[]) => bits
@@ -162,8 +163,10 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
   const isMountain = place?.type === "peak" && place?.href;
   const mountain = isMountain && place?.href ? (mountains[place.href] as Mountain | undefined) : null;
 
+  const { share: shareItem, busy: sharing } = useShareItem();
+
   const handleSavePoint = async () => {
-    const baseNameFromPlace = place?.name?.replace(/\s*\(\d+m\)\s*$/, "") || null;
+    const baseNameFromPlace = place?.name?.replace(/\s*\(\d+m\)\s*$/, "").trim() || null;
     const placeName = baseNameFromPlace
       ? `${baseNameFromPlace} (${round(elevation || 0, 0)}m)`
       : `${round(lat, 6)}, ${round(lng, 6)}`;
@@ -197,6 +200,13 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
       setPlace(underlyingPlace);
     }
   };
+
+  /** Shares this place with sync, like a point's Share button: saves it as a point first if needed. */
+  const handleSharePoint = () => shareItem("point", async () => {
+    if (!(await db.findPointByCoordinates(lng, lat))) await handleSavePoint();
+    const point = await db.findPointByCoordinates(lng, lat);
+    return point && { id: point.id!, name: point.name || place?.name || "Shared point" };
+  });
 
   const handleShare = async () => {
     const title = place?.name || "Location";
@@ -246,8 +256,11 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
           >
             {existingPoint ? <span style={{ color: "#fbbf24" }}>★</span> : "☆"}
           </StatusBarButton>
-          <StatusBarButton onClick={handleShare} title="Share location">
+          <StatusBarButton onClick={handleShare} title="Copy map link">
             🔗
+          </StatusBarButton>
+          <StatusBarButton onClick={handleSharePoint} title="Share this place (saves it as a point)">
+            {sharing ? "Sharing…" : "Share"}
           </StatusBarButton>
         </div>
       </div>
