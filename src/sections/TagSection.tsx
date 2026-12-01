@@ -33,9 +33,9 @@ function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: stri
 
 export function ShareLinks({ tag, itemCount }: { tag: Tag & { key: string }; itemCount: number }) {
   const title = tagName(tag);
-  // A single shared item opens straight onto the recipient's map as a preview.
+  // View links always open as a preview on the recipient's map.
   const single = itemCount === 1;
-  const viewUrl = single ? previewUrl(tag, location.origin) : shareUrl({ id: tag.id, key: tag.key }, location.origin);
+  const viewUrl = previewUrl(tag, location.origin);
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -43,7 +43,7 @@ export function ShareLinks({ tag, itemCount }: { tag: Tag & { key: string }; ite
         <p className="text-sm text-gray-600 mb-1">
           {single
             ? "Anyone with this link can see it. It opens on their map, and they can add it to keep it."
-            : "Anyone with this link can see these tracks and points."}
+            : "Anyone with this link can see these tracks and points. They open on their map, and they can add them to keep them."}
         </p>
         <LinkActions url={viewUrl} title={title} qrLabel={`QR code for the view link to ${title}`} />
       </div>
