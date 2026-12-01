@@ -25,6 +25,9 @@ function TrackCard({ track }: { track: Track }) {
             <span className="ml-2 text-sm font-normal text-gray-500">
               ({distance.toFixed(2)} km)
             </span>
+            {(track.collections?.length ?? 0) > 0 && (
+              <span className="ml-2 text-xs font-normal px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded align-middle">Shared</span>
+            )}
           </h3>
           {(track.tags ?? []).length > 0 && (
             <div className="flex gap-1 mt-1 flex-wrap">

@@ -1,4 +1,6 @@
-export interface Track {
+import type { Syncable } from "../sync/syncable";
+
+export interface Track extends Syncable {
   id?: number;
   name?: string;
   color?: string;

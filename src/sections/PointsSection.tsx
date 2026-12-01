@@ -17,6 +17,9 @@ function PointCard({ point, onClick }: { point: Point; onClick: () => void }) {
         <div className="flex-1 min-w-0">
           <h3 className="font-medium truncate">
             {point.name ?? `Untitled Point ${point.id}`}
+            {(point.collections?.length ?? 0) > 0 && (
+              <span className="ml-2 text-xs font-normal px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded align-middle">Shared</span>
+            )}
           </h3>
           {point.description && (
             <p className="text-sm text-gray-600 truncate">{point.description}</p>

@@ -5,6 +5,7 @@ import db from "../caches/indexeddb";
 import Button from "../components/Button";
 import { useParams, useRouteUpdater } from "../routing/router";
 import ElevationChart from "../components/ElevationChart";
+import ItemCollections from "../components/ItemCollections";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 
 export default function TrackSection() {
@@ -93,6 +94,8 @@ export default function TrackSection() {
             className="w-full text-sm px-2 py-1 border rounded"
           />
         </div>
+
+        <ItemCollections kind="track" item={track} />
 
         {track.coordinates.length >= 2 && (
           <div>

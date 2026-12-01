@@ -6,9 +6,12 @@ import { Context } from './routing/router'
 import './tailwind.pcss'
 import SearchSection from './sections/SearchSection'
 import { consumeSharedGPXFiles } from './utils/shareTarget'
+import { startSync } from './sync'
+import { ShareLinkHandler } from './sync/ui'
 
 function App() {
     return <Context>
+        <ShareLinkHandler />
         <TopoMap />
         <Analytics />
     </Context>
@@ -17,6 +20,7 @@ function App() {
 createRoot(document.body).render(<App />)
 
 consumeSharedGPXFiles()
+startSync()
 
 function requestPersistentStorage() {
     navigator.storage?.persist()

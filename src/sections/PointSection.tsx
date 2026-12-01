@@ -3,6 +3,7 @@ import Section from "./Section";
 import { useLiveQuery } from "dexie-react-hooks";
 import db from "../caches/indexeddb";
 import Button from "../components/Button";
+import ItemCollections from "../components/ItemCollections";
 import { useParams, useRouteUpdater } from "../routing/router";
 
 export default function PointSection() {
@@ -121,6 +122,8 @@ export default function PointSection() {
             className="w-full text-sm px-2 py-1 border rounded"
           />
         </div>
+
+        <ItemCollections kind="point" item={point} />
 
         <div>
           <Button onClick={handleDelete}>Delete Point</Button>
