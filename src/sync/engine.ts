@@ -240,7 +240,10 @@ export class SyncEngine {
       if (entry.kind === "tag") {
         const tag = await this.db.tags.get(entry.uid.slice("tag:".length));
         if (tag && !entry.removedClock) {
-          const record: TagRecord = { uid: entry.uid, id: tag.id, name: tag.name, key: tag.key, editSecret: tag.editSecret };
+          const record: TagRecord = {
+            uid: entry.uid, id: tag.id, name: tag.name, key: tag.key, editSecret: tag.editSecret,
+            ...(tag.itemShare ? { itemShare: true } : {}),
+          };
           const clock = tag.clock ?? this.getClock().tick();
           const sealed = await keys.encrypt(await encodeTagRecord(record), `${rid}|${clock}`);
           change = { rid, clock, deleted: false, data: toB64(sealed) };
@@ -449,6 +452,7 @@ export class SyncEngine {
     if (!local) {
       await this.db.tags.add({
         id: rec.id, name: rec.name, key: rec.key, editSecret: rec.editSecret, shared: !!rec.key, cursor: 0,
+        ...(rec.itemShare ? { itemShare: true } : {}),
         // Your other device may not have uploaded a new shared tag yet; with the edit secret this
         // device can create it too (the server treats a second create as a no-op).
         created: !rec.editSecret, status: "ok", addedAt: Date.now(), clock,
@@ -459,6 +463,7 @@ export class SyncEngine {
     // Keys only ever get added: a device that can edit never loses that by syncing.
     if (rec.key && !local.key) Object.assign(update, { key: rec.key, shared: true, cursor: 0, created: !rec.editSecret });
     if (rec.editSecret && !local.editSecret) Object.assign(update, { editSecret: rec.editSecret, status: "ok" });
+    if (rec.itemShare && !local.itemShare) update.itemShare = true;
     if (compareClocks(clock, local.clock) > 0) Object.assign(update, { name: rec.name, clock });
     if (Object.keys(update).length) await this.db.tags.update(rec.id, update);
   }

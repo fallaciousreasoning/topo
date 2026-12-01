@@ -191,7 +191,7 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
   }
 
   /** Creates a tag. With `shared`, it's also a new editable collection, uploaded on the next sync. */
-  async function createTag(name: string, { shared = false } = {}): Promise<Tag> {
+  async function createTag(name: string, { shared = false, itemShare = false } = {}): Promise<Tag> {
     const tag: Tag = {
       id: randomTagId(),
       name: name.trim() || "Untitled",
@@ -201,6 +201,7 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
       status: "ok",
       addedAt: Date.now(),
       clock: getClock().tick(),
+      ...(itemShare ? { itemShare: true } : {}),
     };
     if (shared) {
       const { key, editSecret } = newCollectionSecrets();
@@ -220,7 +221,8 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
    */
   async function tagForName(name: string): Promise<Tag> {
     const trimmed = name.trim();
-    const matches = await db.tags.where("name").equals(trimmed).toArray();
+    // Single-item share tags never take other items, so typing their name makes a plain tag.
+    const matches = (await db.tags.where("name").equals(trimmed).toArray()).filter((t) => !t.itemShare);
     return matches.find((t) => !hasKeys(t)) ?? matches.find(isEditable) ?? (await createTag(trimmed));
   }
 
@@ -232,6 +234,10 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
       if (!tag) throw new Error("tag not found");
       if (isViewOnly(tag)) throw new Error("tag is read-only");
       if (!item || item.deleted || item.tags?.includes(tagId)) return;
+      if (tag.itemShare) {
+        const { tracks, points } = await getTagItems(tagId);
+        if (tracks.length + points.length > 0) throw new Error("this tag shares a single item");
+      }
       const tags = [...(item.tags ?? []), tagId];
       if (!isEditable(tag)) {
         await table.update(id, { tags });
@@ -330,22 +336,23 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
   }
 
   /**
-   * The one-click "Share" for a single track or point: reuses an editable shared tag that holds
-   * just this item, or creates one named after it. The caller syncs it so the link works at once.
+   * The one-click "Share" for a single track or point: always a tag that shares just this item.
+   * Reuses this item's own share tag if it has one (never an ordinary tag that happens to hold
+   * one item), or creates one named after it. The caller syncs it so the link works at once.
    */
   async function shareItem(kind: ItemKind, id: number, name: string): Promise<Tag> {
     const item = await db.itemTable(kind).get(id);
     if (!item || item.deleted) throw new Error(`${kind} not found`);
     for (const tagId of item.tags ?? []) {
       const tag = await db.tags.get(tagId);
-      if (!isEditable(tag)) continue;
+      if (!tag?.itemShare || !isEditable(tag)) continue;
       const { tracks, points } = await getTagItems(tagId);
       if (tracks.length + points.length === 1) {
         if (!tag!.shared) await setShared(tagId, true);
         return (await db.tags.get(tagId))!;
       }
     }
-    const tag = await createTag(name, { shared: true });
+    const tag = await createTag(name, { shared: true, itemShare: true });
     await addTag(kind, id, tag.id);
     return tag;
   }

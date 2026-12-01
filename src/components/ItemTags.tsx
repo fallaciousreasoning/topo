@@ -18,7 +18,7 @@ export default function ItemTags({ kind, item }: { kind: ItemKind; item: Syncabl
 
   const itemTags = (item.tags ?? []).map((id) => tagMap.get(id)).filter((t) => t && !t.everything);
   const viewOnly = itemTags.filter(isViewOnly);
-  const suggestions = tags.filter((t) => !t.everything && !isViewOnly(t) && !item.tags?.includes(t.id));
+  const suggestions = tags.filter((t) => !t.everything && !t.itemShare && !isViewOnly(t) && !item.tags?.includes(t.id));
   const listId = `tag-suggestions-${kind}-${item.id}`;
 
   const add = async () => {

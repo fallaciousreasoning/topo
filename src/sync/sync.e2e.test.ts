@@ -385,6 +385,22 @@ describe("one-click share", () => {
     assert.equal((await b.store.getTag(first.id))?.name, "Avalanche Peak loop");
   });
 
+  test("Share never reuses an ordinary tag, and its tag takes no other items", async () => {
+    const a = device("a");
+    const track = await a.addTrack({ name: "Solo" });
+    const weekend = await a.store.createTag("Weekend", { shared: true }); // an ordinary shared tag
+    await a.store.addTag("track", track.id!, weekend.id); // that happens to hold just this track
+    const shared = await a.store.shareItem("track", track.id!, "Solo");
+    assert.notEqual(shared.id, weekend.id);
+    assert.equal(shared.itemShare, true);
+
+    const other = await a.addTrack({ name: "Other" });
+    await assert.rejects(a.store.addTag("track", other.id!, shared.id), /single item/);
+    const typed = await a.store.tagForName("Solo");
+    assert.notEqual(typed.id, shared.id, "typing its name makes a plain tag instead");
+    assert.equal((await a.store.shareItem("track", track.id!, "Solo")).id, shared.id, "reused on the next Share");
+  });
+
   test("an item already in a bigger or view-only collection gets its own new one", async () => {
     const a = device("a");
     const viewer = device("viewer");
