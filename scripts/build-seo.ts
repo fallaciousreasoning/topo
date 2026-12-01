@@ -10,6 +10,9 @@
  *   dist/sitemap.xml                 sitemap index -> sitemap-<kind>[-n].xml
  *   dist/robots.txt
  *
+ * With --dev, writes only the seo/ data, into public/ instead, so the Vite
+ * dev server (and so `vercel dev`) serves it - see `npm run dev:vercel`.
+ *
  * Inputs: public/data/huts.json, public/data/places.json,
  * data/seo/places-text.json.gz (scripts/update_places.py) and the climbnz
  * mountains dataset (fetched, same URL the app uses).
@@ -24,7 +27,8 @@ import { hutbaggerSlug, hutId, mountainId, PlaceKind, placePath, placeUrl, SHARD
 
 // Run from the repo root (npm scripts always are).
 const ROOT = process.cwd()
-const DIST = join(ROOT, 'dist')
+const DEV = process.argv.includes('--dev')
+const DIST = join(ROOT, DEV ? 'public' : 'dist')
 const MOUNTAINS_URL = 'https://raw.githubusercontent.com/fallaciousreasoning/nz-mountains/main/mountains.json'
 
 /** Max URLs per sitemap file is 50k - stay well under. */
@@ -273,6 +277,11 @@ const main = async () => {
         .map(d => [d.kind, d.id, d.name, d.kind === 'place' ? d.type : d.kind, round(d.lat, 5), round(d.lon, 5)])
     await writeFile(join(DIST, 'seo', 'index.json'), JSON.stringify(rows))
     console.log(`  index: ${rows.length} rows`)
+
+    if (DEV) {
+        console.log(`Done (dev: data only, in ${DIST}/seo).`)
+        return
+    }
 
     await writeSitemaps([['huts', hutResult.details], ['mountains', mountainDetails], ['places', placeDetails]])
     await writeFile(join(DIST, 'robots.txt'),

@@ -41,7 +41,7 @@ const fetchCached = <T>(origin: string, path: string): Promise<T> => {
 const originOf = (req: Request) => {
     if (process.env.SEO_DATA_ORIGIN) return process.env.SEO_DATA_ORIGIN
     const host = req.headers['x-forwarded-host'] ?? req.headers.host
-    const proto = req.headers['x-forwarded-proto'] ?? 'https'
+    const proto = req.headers['x-forwarded-proto'] ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(String(host)) ? 'http' : 'https')
     return `${proto}://${host}`
 }
 
@@ -293,6 +293,9 @@ const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: st
 }
 
 const inject = (shell: string, head: string, body: string) => shell
+    // The Vite dev server's index.html (under `vercel dev`) loads the app by a
+    // relative path, which would resolve against /place/... - make it absolute.
+    .replace(/src=(['"])\.\/src\//g, 'src=$1/src/')
     // Drop the shell's own generic title/description - replaced by `head`.
     .replace(/<title>[\s\S]*?<\/title>/, '')
     .replace(/<meta\s+name="description"[\s\S]*?>/, '')
