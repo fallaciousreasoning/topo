@@ -6,16 +6,16 @@ import ElevationChart from "../components/ElevationChart";
 import { itemStore } from "../caches/indexeddb";
 import { useRouteUpdater } from "../routing/router";
 import { joinSharedLink } from "../sync";
-import { closePreview, usePreview } from "../sync/preview";
+import { closePreview, useFocusPreview, usePreview } from "../sync/preview";
 import { SmallButton } from "../sync/ui";
 import { getLineLength } from "../utils/distance";
 import { buildFullCoordinates } from "../tracks/trackUtils";
 import type { Track } from "../tracks/track";
 
-function TrackInfo({ track }: { track: Track }) {
+function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
   const km = useMemo(() => getLineLength(buildFullCoordinates(track)), [track]);
   return (
-    <Card>
+    <Card onClick={onClick}>
       <div className="flex items-center gap-2">
         <div className="w-3 h-3 rounded-full" style={{ backgroundColor: track.color ?? "#3b82f6" }} />
         <h3 className="font-medium flex-1 truncate">{track.name || "Untitled track"}</h3>
@@ -30,6 +30,7 @@ function TrackInfo({ track }: { track: Track }) {
 export default function PreviewSection() {
   const preview = usePreview();
   const updateRoute = useRouteUpdater();
+  const focus = useFocusPreview();
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
   const existing = useLiveQuery(() => (preview ? itemStore.getTag(preview.link.id) : undefined), [preview?.link.id]);
   // This page stays mounted while hidden, so start each new preview fresh (not stuck on "Adding…").
@@ -74,10 +75,10 @@ export default function PreviewSection() {
                 : "Shared with you. It's only shown on the map for now; add it to keep it and get any updates."}
             </p>
             {data.tracks.map((t) => (
-              <TrackInfo key={t.uid} track={t} />
+              <TrackInfo key={t.uid} track={t} onClick={() => focus({ tracks: [t], points: [] })} />
             ))}
             {data.points.map((p) => (
-              <Card key={p.uid}>
+              <Card key={p.uid} onClick={() => focus({ tracks: [], points: [p] })}>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color ?? "#3b82f6" }} />
                   <h3 className="font-medium flex-1 truncate">{p.name || "Untitled point"}</h3>
