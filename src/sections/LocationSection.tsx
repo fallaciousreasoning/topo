@@ -23,6 +23,7 @@ import { repeatString } from "../utils/array";
 import ImageGallery from "../components/ImageGallery";
 import { useShareItem } from "../components/ShareItemButton";
 import { setSelectedShape } from "../utils/selectedShapeSignal";
+import { findPlaceUrl } from "../seo/placeLink";
 
 const joinBits = (bits: (string | number | boolean | null | undefined)[]) => bits
     .filter(b => b)
@@ -165,6 +166,31 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
 
   const { share: shareItem, label: shareLabel } = useShareItem();
 
+  // The place's own indexable /place URL (src/seo/placeLink.ts), if it has one -
+  // what both share buttons hand out, unless this is one of the user's saved
+  // points (that keeps the sync share / plain map link).
+  const [placeUrl, setPlaceUrl] = useState<string | null>(null);
+  const [placeUrlCopied, setPlaceUrlCopied] = useState(false);
+  useEffect(() => {
+    setPlaceUrl(null);
+    if (existingPoint || !place?.name) return;
+    let cancelled = false;
+    const placeLat = parseFloat(place.lat);
+    const placeLon = parseFloat(place.lon);
+    findPlaceUrl({
+      name: place.name,
+      lat: isNaN(placeLat) ? lat : placeLat,
+      lon: isNaN(placeLon) ? lng : placeLon,
+      climbnzNid: place.href ? mountains[place.href]?.nid : undefined,
+      kind: place.type === "hut" ? "hut" : undefined,
+    }).then(url => {
+      if (!cancelled) setPlaceUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [place, existingPoint, lat, lng, mountains]);
+
   const handleSavePoint = async () => {
     const baseNameFromPlace = place?.name?.replace(/\s*\(\d+m\)\s*$/, "").trim() || null;
     const placeName = baseNameFromPlace
@@ -202,7 +228,17 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
   };
 
   /** Shares this place with sync, like a point's Share button: saves it as a point first if needed. */
-  const handleSharePoint = () => shareItem("point", async () => {
+  const copyPlaceUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setPlaceUrlCopied(true);
+      setTimeout(() => setPlaceUrlCopied(false), 2500);
+    } catch {
+      window.prompt("Copy this link:", url);
+    }
+  };
+
+  const handleSharePoint = () => placeUrl && !existingPoint ? copyPlaceUrl(placeUrl) : shareItem("point", async () => {
     if (!(await db.findPointByCoordinates(lng, lat))) await handleSavePoint();
     const point = await db.findPointByCoordinates(lng, lat);
     return point && { id: point.id!, name: point.name || place?.name || "Shared point" };
@@ -210,6 +246,10 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
 
   const handleShare = async () => {
     const title = place?.name || "Location";
+    if (placeUrl && !existingPoint) {
+      await shareLocation(title, placeUrl);
+      return;
+    }
     const locationPath = place?.name
       ? `location/${lat}/${lng}/${encodeURIComponent(place.name)}`
       : `location/${lat}/${lng}`;
@@ -259,8 +299,11 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
           <StatusBarButton onClick={handleShare} title="Copy map link">
             🔗
           </StatusBarButton>
-          <StatusBarButton onClick={handleSharePoint} title="Copy a link to share this place (saves it as a point)">
-            {shareLabel}
+          <StatusBarButton
+            onClick={handleSharePoint}
+            title={placeUrl && !existingPoint ? "Copy a link to this place" : "Copy a link to share this place (saves it as a point)"}
+          >
+            {placeUrlCopied ? "Link copied!" : shareLabel}
           </StatusBarButton>
         </div>
       </div>

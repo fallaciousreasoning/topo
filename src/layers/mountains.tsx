@@ -23,6 +23,8 @@ export interface MountainPitch {
 }
 export interface MountainRoute {
     link: string
+    /** climbnz's Drupal node id - stable across renames, unlike `link`. */
+    nid?: number
     name: string,
     grade?: string,
     topo_ref?: string,
@@ -39,6 +41,9 @@ export interface MountainRoute {
 export interface Mountain {
     name: string;
     link: string;
+    /** climbnz's Drupal node id - stable across renames, unlike `link`. Keys
+     * the /place/mountain/:nid pages (src/seo/urls.ts). */
+    nid?: number;
     latlng?: [number, number],
     altitude: string,
     access?: string,
