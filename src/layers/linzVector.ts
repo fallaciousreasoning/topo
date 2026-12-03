@@ -25,7 +25,7 @@ export default {
         },
         "minzoom": 0,
         "paint": {
-            "background-color": "#eaedea"
+            "background-color": "rgba(184, 220, 242, 1)"
         },
         "type": "background"
     },
