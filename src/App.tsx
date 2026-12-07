@@ -20,12 +20,14 @@ function App() {
 }
 
 // Before the first render - the router reads the URL when it mounts.
-applyPlacePath()
+const placePage = applyPlacePath()
 
-createRoot(document.body).render(<App />)
-
-consumeSharedGPXFiles()
-startSync()
+// Crawlers on a /place page keep the server-rendered HTML (see applyPlacePath).
+if (placePage !== 'static') {
+    createRoot(document.body).render(<App />)
+    consumeSharedGPXFiles()
+    startSync()
+}
 
 function requestPersistentStorage() {
     navigator.storage?.persist()

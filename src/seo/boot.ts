@@ -26,11 +26,25 @@ const withStoredView = (route: string) => {
     return params.toString()
 }
 
-export const applyPlacePath = () => {
+/** Search engine crawlers that run JavaScript. Explicit names rather than a
+ * generic /bot/ - that would also catch real phones (e.g. Cubot handsets). */
+const CRAWLER_UA = /googlebot|google-inspectiontool|googleother|storebot-google|adsbot-google|mediapartners-google|bingbot|adidxbot|bingpreview|msnbot|duckduckbot|yandex(bot)?|baiduspider|applebot|slurp|petalbot|seznambot|naverbot|yeti\/|sogou|ahrefsbot|semrushbot|mj12bot|dotbot|rogerbot|screaming frog/i
+
+export const isCrawler = () => CRAWLER_UA.test(navigator.userAgent)
+
+/**
+ * Returns 'static' when the server-rendered page should be left as it is: a
+ * crawler that renders JavaScript would otherwise see the URL change to
+ * `/#...` and the content replaced by the map - which reads as a redirect to
+ * the home page. Decided here rather than on the server so the CDN can keep
+ * serving one cached copy of each page to everyone.
+ */
+export const applyPlacePath = (): 'static' | undefined => {
     const ref = parsePlacePath(location.pathname)
     if (!ref) return
 
     const route = document.querySelector('meta[name="topo-route"]')?.getAttribute('content')
+    if (route && isCrawler()) return 'static'
     if (route) {
         history.replaceState(null, '', '/#' + route)
         return
