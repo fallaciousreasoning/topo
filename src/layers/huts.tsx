@@ -83,7 +83,8 @@ const getHutsGeoJson = async () => {
     return geojson
 }
 
-const cluster = new Supercluster({ maxZoom: 11, reduce: () => {} })
+const CLUSTER_MAX_ZOOM = 11
+const cluster = new Supercluster({ maxZoom: CLUSTER_MAX_ZOOM, reduce: () => {} })
 
 export default {
     id: 'huts',
@@ -99,8 +100,12 @@ export default {
         useEffect(() => {
             if (!result) return
             cluster.load(result.features as any)
+            // Only recluster when the (clamped) floor zoom changes - see mountains.tsx.
+            let lastZoom: number | undefined
             const updateCluster = () => {
-                const zoom = Math.floor(map.getZoom())
+                const zoom = Math.min(Math.floor(map.getZoom()), CLUSTER_MAX_ZOOM + 1)
+                if (zoom === lastZoom) return
+                lastZoom = zoom
                 const clusters = cluster.getClusters([-180, -85, 180, 85], zoom);
                 (map.getSource('huts') as any)?.setData({
                     type: 'FeatureCollection',

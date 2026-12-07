@@ -9,6 +9,7 @@
 // fail the build.
 import cacher from './opfs'
 import { isRasterUrl, loadRasterTileWithFallback } from './rasterFallback'
+import { shouldRaceCacheAndNetwork } from '../utils/device'
 
 export interface CompositeRequest {
     type: 'COMPOSITE_TILE'
@@ -54,7 +55,7 @@ async function fetchTile(url: string, shouldCache: boolean, signal: AbortSignal)
     if (url.startsWith('maybe-cache://')) {
         const [hostPathAndQuery, layer] = url.slice('maybe-cache://'.length).split('#')
 
-        const fetchExact = (u: string): Promise<ArrayBuffer | null> => {
+        const fetchExact = async (u: string): Promise<ArrayBuffer | null> => {
             const fetchFromNetwork = async (): Promise<ArrayBuffer | null> => {
                 try {
                     const res = await fetch('https://' + u, { signal })
@@ -66,10 +67,16 @@ async function fetchTile(url: string, shouldCache: boolean, signal: AbortSignal)
                 }
             }
 
-            const cachePromise = cacher.loadTile(layer, u)
+            const loadCached = () => cacher.loadTile(layer, u)
                 .then(blob => blob && new Response(blob).arrayBuffer())
 
-            return firstNonNull([cachePromise, fetchFromNetwork()])
+            if (shouldRaceCacheAndNetwork()) {
+                return firstNonNull([loadCached(), fetchFromNetwork()])
+            }
+
+            // Low-end device or poor connection: only hit the network on a cache miss.
+            const cached = await loadCached().catch(() => null)
+            return cached ?? fetchFromNetwork()
         }
 
         return isRasterUrl(hostPathAndQuery)

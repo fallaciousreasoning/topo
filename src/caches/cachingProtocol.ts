@@ -3,11 +3,7 @@ import { getSetting, addListener as addSettingsListener } from '../utils/setting
 import { isRasterUrl, loadRasterTileWithFallback } from './rasterFallback'
 import { loadVectorTileWithFallback } from './vectorFallback'
 import opfsCache from './opfs'
-
-interface NetworkInformation {
-    saveData: boolean,
-    effectiveType: 'slow-2g' | '2g' | '3g' | '4g',
-}
+import { shouldRaceCacheAndNetwork } from '../utils/device'
 
 // A plain resolved-Promise wrapper (rather than `import('./opfs')`) so the shape callers already
 // rely on (`cacherPromise.then(r => r.default)`) doesn't change - opfs.ts is also statically
@@ -29,12 +25,6 @@ addSettingsListener(key => {
 
 /** Whether the user has enabled offline caching for the given layer id. */
 export const isCacheEnabled = (layer: string): boolean => cacheLayers.has(layer)
-
-function hasGoodConnection(): boolean {
-    const connection: NetworkInformation | undefined = (navigator as any).connection
-    if (!connection) return true
-    return !connection.saveData && connection.effectiveType === '4g'
-}
 
 // Races a set of promises and resolves with the first non-null value, or
 // null once all of them have settled without producing one.
@@ -78,7 +68,7 @@ addProtocol('maybe-cache', async (params, abortController) => {
     }
 
     async function fetchExact(u: string): Promise<ArrayBuffer | null> {
-        if (hasGoodConnection()) {
+        if (shouldRaceCacheAndNetwork()) {
             const cachePromise = cacher.loadTile(layer, u)
                 .then(blob => blob && new Response(blob).arrayBuffer())
             return firstNonNull([cachePromise, fetchFromNetwork(u)])

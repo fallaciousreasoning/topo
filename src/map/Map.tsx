@@ -1,13 +1,19 @@
-import { GeolocateControl, Map, NavigationControl, ScaleControl, setWorkerUrl } from "maplibre-gl";
+import { GeolocateControl, Map, NavigationControl, ScaleControl, setMaxParallelImageRequests, setWorkerUrl } from "maplibre-gl";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import React, { useContext, useEffect } from "react";
 import Terrain from "../layers/terrain";
 import { useParams } from "../routing/router";
+import { isLowEndDevice } from "../utils/device";
 
 // maplibre-gl resolves its worker script relative to import.meta.url, which breaks once
 // the library is bundled (Vite's dep pre-bundling in dev, Rollup's static analysis in
 // prod both fail to carry the separate worker file along). Pin it explicitly instead.
 setWorkerUrl(maplibreWorkerUrl);
+
+// Low-end devices: keep fewer raster tile requests in flight (default 16). The rest wait in
+// maplibre's queue, where they get cancelled for free if the user pans/zooms on before
+// they're needed, instead of being fetched and decoded for a view that's already gone.
+if (isLowEndDevice()) setMaxParallelImageRequests(6);
 
 const style = {
   width: '100vw',

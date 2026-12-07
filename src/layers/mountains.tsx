@@ -134,8 +134,9 @@ const getFeatures = async () => {
 const peakLabel = (name: unknown, elevation: unknown) =>
     typeof elevation === 'number' && elevation > 0 ? `${name} (${elevation}m)` : `${name}`
 
+const CLUSTER_MAX_ZOOM = 10
 const cluster = new Supercluster({
-    maxZoom: 10,
+    maxZoom: CLUSTER_MAX_ZOOM,
     reduce: (accumulator, current) => {
         if (!accumulator.occurrence || accumulator.occurrence.elevation < current.occurrence.elevation) {
             accumulator.occurrence = current.occurrence;
@@ -156,8 +157,14 @@ export default {
         useEffect(() => {
             if (!result) return
             cluster.load(result!.features as any);
+            // Clusters only change per integer zoom (and not at all past maxZoom, where every
+            // point is unclustered), so only recluster when that clamped floor zoom changes
+            // rather than on every frame of a zoom animation.
+            let lastZoom: number | undefined
             const updateCluster = () => {
-                const zoom = Math.floor(map.getZoom())
+                const zoom = Math.min(Math.floor(map.getZoom()), CLUSTER_MAX_ZOOM + 1)
+                if (zoom === lastZoom) return
+                lastZoom = zoom
                 const clusters = cluster.getClusters([-180, -85, 180, 85], zoom);
                 (map.getSource('mountains') as any)?.setData({
                     type: 'FeatureCollection',
@@ -172,12 +179,8 @@ export default {
             }
 
             updateCluster()
-            const events = ['zoom'] as const
-            for (const e of events) map.on(e, updateCluster)
-
-            return () => {
-                for (const e of events) map.on(e, updateCluster)
-            }
+            map.on('zoom', updateCluster)
+            return () => { map.off('zoom', updateCluster) }
         }, [result])
 
         const updateRoute = useRouteUpdater()
