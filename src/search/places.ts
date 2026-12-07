@@ -19,6 +19,9 @@ export interface Place {
      * bbox centre for these and can be well outside the real shape for an
      * irregular one. */
     geometry?: GeoJSON.Geometry,
+    /** Route page to open on selection instead of a plain location page - set for the
+     * user's own points/tracks (`point/<id>`, `track/<id>`). */
+    page?: string,
 }
 
 /** Bounding box of any GeoJSON geometry - a degenerate (zero-area) box for a Point. */

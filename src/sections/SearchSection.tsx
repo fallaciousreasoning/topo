@@ -39,7 +39,7 @@ export default function SearchSection() {
         const lon = parseFloat(r.lon)
 
         updateRoute({
-            page: `location/${lat}/${lon}/${encodeURIComponent(r.name)}`,
+            page: r.page ?? `location/${lat}/${lon}/${encodeURIComponent(r.name)}`,
             lat,
             lon
         })

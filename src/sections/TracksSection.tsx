@@ -9,6 +9,8 @@ import { getLineLength } from "../utils/distance";
 import { buildFullCoordinates } from "../tracks/trackUtils";
 import type { Tag } from "../caches/schema";
 import { tagName, useTagMap, useTags } from "../sync/ui";
+import Input from "../components/Input";
+import { matchesAll, queryParts } from "../search/textMatch";
 
 function TrackCard({ track, tagMap }: { track: Track; tagMap: Map<string, Tag> }) {
   const tags = (track.tags ?? []).map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
@@ -50,17 +52,28 @@ function TrackCard({ track, tagMap }: { track: Track; tagMap: Map<string, Tag> }
 export default function TracksSection() {
   const tracks = useLiveQuery(() => db.getTracks(), []) ?? [];
   const [filterTag, setFilterTag] = useState("");
+  const [query, setQuery] = useState("");
 
   const tagMap = useTagMap();
   const allTags = useTags().filter(t => !t.everything && tracks.some(tr => tr.tags?.includes(t.id)));
 
   const filteredTracks = useMemo(() => {
-    if (!filterTag) return tracks;
-    return tracks.filter(t => (t.tags ?? []).includes(filterTag));
-  }, [tracks, filterTag]);
+    const parts = queryParts(query);
+    return tracks.filter(t => {
+      if (filterTag && !(t.tags ?? []).includes(filterTag)) return false;
+      if (!parts.length) return true;
+      // Tag names count too, so e.g. "tararua" finds tracks in a "Tararua" tag.
+      const tagNames = (t.tags ?? []).map(id => tagMap.get(id)).filter((tag): tag is Tag => !!tag && !tag.everything).map(tagName);
+      return matchesAll(parts, [t.name ?? `Untitled Track ${t.id}`, ...tagNames]);
+    });
+  }, [tracks, filterTag, query, tagMap]);
 
   return (
     <Section closable page="tracks" title="Tracks">
+      {tracks.length > 0 && (
+        <Input type="search" placeholder="Filter tracks..." value={query} onChange={e => setQuery(e.target.value)} />
+      )}
+
       {allTags.length > 0 && (
         <div className="mt-2">
           <label className="text-sm text-gray-600">Filter by tag:</label>
@@ -69,6 +82,10 @@ export default function TracksSection() {
             {allTags.map(tag => <option key={tag.id} value={tag.id}>{tagName(tag)}</option>)}
           </select>
         </div>
+      )}
+
+      {query && filteredTracks.length === 0 && (
+        <p className="mt-2 text-sm text-gray-500">No tracks match "{query}"</p>
       )}
 
       <ul className="flex flex-col gap-2 mt-2">

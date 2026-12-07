@@ -7,6 +7,8 @@ import { Point } from "../tracks/point";
 import { useRouteUpdater } from "../routing/router";
 import type { Tag } from "../caches/schema";
 import { tagName, useTagMap, useTags } from "../sync/ui";
+import Input from "../components/Input";
+import { matchesAll, queryParts } from "../search/textMatch";
 
 function PointCard({ point, onClick, tagMap }: { point: Point; onClick: () => void; tagMap: Map<string, Tag> }) {
   const tags = point.tags.map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
@@ -48,16 +50,22 @@ function PointCard({ point, onClick, tagMap }: { point: Point; onClick: () => vo
 export default function PointsSection() {
   const points = useLiveQuery(() => db.getPoints(), []) ?? [];
   const [filterTag, setFilterTag] = useState<string>("");
+  const [query, setQuery] = useState("");
   const updateRoute = useRouteUpdater();
 
   const tagMap = useTagMap();
   const allTags = useTags().filter((t) => !t.everything && points.some((p) => p.tags.includes(t.id)));
 
-  // Filter points by tag
+  // Filter points by tag, and by name/description/tag names
   const filteredPoints = useMemo(() => {
-    if (!filterTag) return points;
-    return points.filter((p) => p.tags.includes(filterTag));
-  }, [points, filterTag]);
+    const parts = queryParts(query);
+    return points.filter((p) => {
+      if (filterTag && !p.tags.includes(filterTag)) return false;
+      if (!parts.length) return true;
+      const tagNames = p.tags.map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything).map(tagName);
+      return matchesAll(parts, [p.name ?? `Untitled Point ${p.id}`, p.description, ...tagNames]);
+    });
+  }, [points, filterTag, query, tagMap]);
 
   const handleOpenPoint = (point: Point) => {
     updateRoute({ page: `point/${point.id}` });
@@ -65,6 +73,9 @@ export default function PointsSection() {
 
   return (
     <Section closable page="points" title="Points">
+      {points.length > 0 && (
+        <Input type="search" placeholder="Filter points..." value={query} onChange={(e) => setQuery(e.target.value)} />
+      )}
 
       {allTags.length > 0 && (
         <div className="mt-2">
@@ -82,6 +93,10 @@ export default function PointsSection() {
             ))}
           </select>
         </div>
+      )}
+
+      {query && filteredPoints.length === 0 && (
+        <p className="mt-2 text-sm text-gray-500">No points match "{query}"</p>
       )}
 
       <ul className="flex flex-col gap-2 mt-2">

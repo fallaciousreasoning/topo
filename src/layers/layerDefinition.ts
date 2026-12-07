@@ -66,10 +66,10 @@ export const PER_BASEMAP_OVERLAY_IDS: string[] = [hillshade.id, contours.id, pla
  * defaults for this kind of basemap" in general.
  * The LINZ vector basemap is detailed enough to carry every overlay except
  * hunting (a niche, visually heavy one - see hunting.tsx); every other,
- * plainer basemap just gets the two most broadly useful overlays instead of
+ * plainer basemap just gets the most broadly useful overlays (plus your own tracks) instead of
  * being overwhelmed by all of them at once.
  */
 export const defaultOverlaysForBasemap = (basemapId: string): string[] =>
     basemapId === linzVector.id
         ? overlays.filter(o => o.id !== hunting.id).map(o => o.id)
-        : [huts.id, mountains.id]
+        : [huts.id, mountains.id, tracksLayer.id]
