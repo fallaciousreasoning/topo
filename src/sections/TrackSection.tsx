@@ -73,7 +73,7 @@ export default function TrackSection() {
         <div className="flex gap-2 flex-wrap">
           <ShareItemButton kind="track" id={trackId} name={track.name || `Untitled Track ${track.id}`} />
           <Button onClick={() => updateRoute({ editingFeature: trackId }, true)}>Edit Track</Button>
-          <Button onClick={() => downloadGPX(exportGPX([track], []), `${track.name ?? `track-${track.id}`}.gpx`)}>Export GPX</Button>
+          <Button onClick={() => downloadGPX(exportGPX([track], []), `${track.name || `track-${track.id}`}.gpx`)}>Export GPX</Button>
           <Button onClick={handleDelete}>Delete Track</Button>
         </div>
       </div>

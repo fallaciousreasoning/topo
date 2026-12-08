@@ -6,12 +6,15 @@ import Button from "../components/Button";
 import ItemTags from "../components/ItemTags";
 import ShareItemButton from "../components/ShareItemButton";
 import { useParams, useRouteUpdater } from "../routing/router";
+import { exportGPX, downloadGPX } from "../utils/exportGPX";
+import { useTagMap } from "../sync/ui";
 
 export default function PointSection() {
   const params = useParams();
   const updateRoute = useRouteUpdater();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const tagMap = useTagMap();
 
   // Extract point ID from page parameter (e.g., "point/123")
   const pointId = params.page?.startsWith("point/")
@@ -32,6 +35,14 @@ export default function PointSection() {
   }, [point?.id]);
 
   if (!pointId || !point) return null;
+
+  const handleExport = () => {
+    const gpx = exportGPX([], [point], (id) => {
+      const tag = tagMap.get(id);
+      return tag && !tag.everything ? tag.name : undefined;
+    });
+    downloadGPX(gpx, `${point.name || `point-${point.id}`}.gpx`);
+  };
 
   const handleDelete = () => {
     if (window.confirm("Delete this point?")) {
@@ -82,6 +93,7 @@ export default function PointSection() {
 
         <div className="flex gap-2 flex-wrap">
           <ShareItemButton kind="point" id={pointId} name={point.name || `Untitled Point ${point.id}`} />
+          <Button onClick={handleExport}>Export GPX</Button>
           <Button onClick={handleDelete}>Delete Point</Button>
         </div>
       </div>

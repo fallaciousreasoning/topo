@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import Section from "./Section";
 import Checkbox from "../components/Checkbox";
 import { friendlyBytes } from "../utils/bytes";
@@ -11,7 +11,7 @@ import { cacherPromise } from "../caches/cachingProtocol";
 import { demOverlaySource } from "../layers/contours";
 import Button from "../components/Button";
 import { LayerSettingDescriptor } from "../layers/config";
-import { importAndSaveGPXFile } from "../utils/importGPX";
+import ImportGPXButton from "../components/ImportGPXButton";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 import db from "../caches/indexeddb";
 import { downloadHunting, clearHuntingCache, getHuntingCacheSize, getHuntingDownloadSize } from "../layers/hunting";
@@ -55,7 +55,6 @@ export default function SettingsSection() {
     const routeParams = useParams()
     const updateRoute = useRouteUpdater()
     const { result: sizes, loading: sizesLoading } = usePromise(() => cacherPromise.then(c => c.default.getLayerSizes()), [])
-    const fileInputRef = useRef<HTMLInputElement>(null)
 
     const [huntingRev, setHuntingRev] = useState(0)
     const { result: huntingCacheSize, loading: huntingCacheLoading } = usePromise(getHuntingCacheSize, [huntingRev])
@@ -77,18 +76,6 @@ export default function SettingsSection() {
         setHuntingRev(r => r + 1)
         if (routeParams.overlays.includes('hunting')) {
             updateRoute({ overlays: routeParams.overlays.filter(id => id !== 'hunting') })
-        }
-    }
-
-    const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]
-        if (!file) return
-        try {
-            const summary = await importAndSaveGPXFile(file)
-            if (fileInputRef.current) fileInputRef.current.value = ''
-            alert(`Successfully imported ${summary}`)
-        } catch (error) {
-            alert(`Failed to import GPX: ${error instanceof Error ? error.message : 'Unknown error'}`)
         }
     }
 
@@ -150,9 +137,8 @@ export default function SettingsSection() {
 
             <h4 className="mt-4 font-semibold text-base">Tracks & Points</h4>
             <div className="flex flex-col gap-2">
-                <Button onClick={() => fileInputRef.current?.click()}>Import GPX</Button>
+                <ImportGPXButton />
                 <Button onClick={handleExport}>Export GPX</Button>
-                <input ref={fileInputRef} type="file" accept=".gpx" onChange={handleImport} style={{ display: 'none' }} />
             </div>
 
             <h4 className="mt-4 font-semibold text-base">Layer Data</h4>

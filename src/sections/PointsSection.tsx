@@ -9,6 +9,7 @@ import type { Tag } from "../caches/schema";
 import { tagName, useTagMap, useTags } from "../sync/ui";
 import Input from "../components/Input";
 import { matchesAll, queryParts } from "../search/textMatch";
+import ImportGPXButton from "../components/ImportGPXButton";
 
 function PointCard({ point, onClick, tagMap }: { point: Point; onClick: () => void; tagMap: Map<string, Tag> }) {
   const tags = point.tags.map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
@@ -73,6 +74,10 @@ export default function PointsSection() {
 
   return (
     <Section closable page="points" title="Points">
+      <div className="flex flex-col mb-2">
+        <ImportGPXButton />
+      </div>
+
       {points.length > 0 && (
         <Input type="search" placeholder="Filter points..." value={query} onChange={(e) => setQuery(e.target.value)} />
       )}

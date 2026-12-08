@@ -5,6 +5,7 @@ import topoRaster from "../layers/topoRaster";
 import huts from "../layers/huts";
 import mountains from "../layers/mountains";
 import tracksLayer from "../layers/TracksLayer";
+import points from "../layers/points";
 
 const localStorageKey = "map-view-info";
 
@@ -32,7 +33,7 @@ const defaultRouteParams: RouteParams = {
   // layers/layerDefinition.ts) - topoRaster falls in that bucket too, so a
   // brand new install (no localStorage yet) starts the same way switching
   // to it for the first time would.
-  overlays: [huts.id, mountains.id, tracksLayer.id],
+  overlays: [huts.id, mountains.id, points.id, tracksLayer.id],
   page: null,
 
   editingFeature: null,

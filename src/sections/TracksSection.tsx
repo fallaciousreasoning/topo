@@ -11,6 +11,7 @@ import type { Tag } from "../caches/schema";
 import { tagName, useTagMap, useTags } from "../sync/ui";
 import Input from "../components/Input";
 import { matchesAll, queryParts } from "../search/textMatch";
+import ImportGPXButton from "../components/ImportGPXButton";
 
 function TrackCard({ track, tagMap }: { track: Track; tagMap: Map<string, Tag> }) {
   const tags = (track.tags ?? []).map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
@@ -70,6 +71,10 @@ export default function TracksSection() {
 
   return (
     <Section closable page="tracks" title="Tracks">
+      <div className="flex flex-col mb-2">
+        <ImportGPXButton />
+      </div>
+
       {tracks.length > 0 && (
         <Input type="search" placeholder="Filter tracks..." value={query} onChange={e => setQuery(e.target.value)} />
       )}
