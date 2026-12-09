@@ -5,6 +5,7 @@ import Card from "../components/Card";
 import { itemStore } from "../caches/indexeddb";
 import { ItemKind, Tag, hasKeys } from "../caches/schema";
 import { useParams, useRouteUpdater } from "../routing/router";
+import { useOpenPoint } from "../map/useOpenPoint";
 import { deleteSharedTag, syncEngine } from "../sync";
 import { shareUrl } from "../sync/links";
 import { isEditable, isViewOnly } from "../sync/items";
@@ -12,15 +13,14 @@ import { LinkActions, SmallButton, SyncStatus, TagBadge, tagName } from "../sync
 
 function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: string; canRemove: boolean; tagId: string; coordinates?: [number, number] }) {
   const updateRoute = useRouteUpdater();
+  const openPoint = useOpenPoint();
   return (
     <li className="flex items-center gap-2 bg-white rounded shadow px-2 py-1">
       <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: props.color ?? "#3b82f6" }} />
       <button className="flex-1 text-left truncate" onClick={() => {
         // Points open their map view (which has an edit button); tracks open their page.
-        if (props.coordinates) {
-          const [lon, lat] = props.coordinates;
-          updateRoute({ page: `location/${lat}/${lon}/${encodeURIComponent(props.name)}`, lat, lon });
-        } else updateRoute({ page: `${props.kind}/${props.id}` });
+        if (props.coordinates) openPoint({ coordinates: props.coordinates, name: props.name });
+        else updateRoute({ page: `${props.kind}/${props.id}` });
       }}>
         {props.name}
       </button>

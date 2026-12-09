@@ -35,7 +35,7 @@ const searchMapReferences = async (query: string): Promise<Place[]> => {
 }
 
 // The user's own points and tracks. Matched on name and description (each query word can
-// match either), and opened on their own page rather than as a bare location.
+// match either). Points open their map view (which has the edit button); tracks open their page.
 const searchPoints = async (query: string, maxResults = 100): Promise<Place[]> => {
     const parts = queryParts(query)
     if (!parts.length) return []
@@ -52,7 +52,6 @@ const searchPoints = async (query: string, maxResults = 100): Promise<Place[]> =
             lat: point.coordinates[1].toString(),
             lon: point.coordinates[0].toString(),
             type: 'point',
-            page: `point/${point.id}`,
         })
         if (results.length >= maxResults) break
     }

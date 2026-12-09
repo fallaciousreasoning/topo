@@ -20,7 +20,7 @@ export interface Place {
      * irregular one. */
     geometry?: GeoJSON.Geometry,
     /** Route page to open on selection instead of a plain location page - set for the
-     * user's own points/tracks (`point/<id>`, `track/<id>`). */
+     * user's own tracks (`track/<id>`). */
     page?: string,
 }
 
