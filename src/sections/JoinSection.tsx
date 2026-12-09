@@ -40,7 +40,7 @@ export default function JoinSection() {
     try {
       const result = await joinSharedLink(valid);
       if ("error" in result) return setState({ busy: false, error: result.error });
-      done(`tag/${result.tagId}`);
+      done("");
     } catch (e) {
       setState({ busy: false, error: (e as Error).message });
     }

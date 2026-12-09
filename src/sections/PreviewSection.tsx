@@ -48,8 +48,7 @@ export default function PreviewSection() {
     try {
       const result = await joinSharedLink(preview.link);
       if ("error" in result) return setState({ busy: false, error: result.error });
-      closePreview();
-      updateRoute({ page: `tag/${result.tagId}` });
+      close();
     } catch (e) {
       setState({ busy: false, error: (e as Error).message });
     }
