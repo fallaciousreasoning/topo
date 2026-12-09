@@ -11,6 +11,7 @@ import { SmallButton } from "../sync/ui";
 import { getLineLength } from "../utils/distance";
 import { buildFullCoordinates } from "../tracks/trackUtils";
 import type { Track } from "../tracks/track";
+import { downloadGPX, exportGPX } from "../utils/exportGPX";
 
 function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
   const km = useMemo(() => getLineLength(buildFullCoordinates(track)), [track]);
@@ -76,7 +77,7 @@ export default function PreviewSection() {
         )}
 
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {data && !haveIt && (
             <SmallButton onClick={add} disabled={state.busy}>
               {state.busy ? "Adding…" : existing ? "Enable editing" : canEdit ? "Add to my map (you can edit)" : "Add to my map"}
@@ -85,6 +86,11 @@ export default function PreviewSection() {
           {data && haveIt && (
             <SmallButton onClick={() => { closePreview(); updateRoute({ page: `tag/${existing.id}` }); }}>
               You already have this: open it
+            </SmallButton>
+          )}
+          {data && (
+            <SmallButton variant="plain" onClick={() => downloadGPX(exportGPX(data.tracks, data.points), `${title}.gpx`)}>
+              Download GPX
             </SmallButton>
           )}
           <SmallButton variant="plain" onClick={close}>Close</SmallButton>
