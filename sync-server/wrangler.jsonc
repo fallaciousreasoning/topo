@@ -19,7 +19,8 @@
   // Per-IP limits. namespace_id just needs to be unique within the account.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
-    { "name": "SYNC_LIMIT", "namespace_id": "4102", "simple": { "limit": 120, "period": 60 } }
+    { "name": "SYNC_LIMIT", "namespace_id": "4102", "simple": { "limit": 120, "period": 60 } },
+    { "name": "IMAGE_LIMIT", "namespace_id": "4103", "simple": { "limit": 300, "period": 60 } }
   ],
 
   // Daily purge of tombstones older than TOMBSTONE_DAYS.

@@ -11,6 +11,11 @@
  *   POST   /collections/:id/sync      Bearer token; { cursor, changes[], snapshot? }
  *                                      -> { role, changes[], cursor, more, reset? }
  *   DELETE /collections/:id           Bearer edit token                   -> 204
+ *
+ * It also proxies photos from Google My Maps, which point descriptions link to but which Google
+ * won't let other sites show (Cross-Origin-Resource-Policy: same-site):
+ *
+ *   GET    /image?url=<https URL on an allowed Google photo host>          -> the image
  */
 
 const ID_RE = /^[A-Za-z0-9_-]{22}$/; // 128-bit base64url
@@ -23,6 +28,11 @@ const MAX_ITEM_BYTES = 1.5 * 1024 * 1024;
 const MAX_CHANGES_PER_PUSH = 200;
 const MAX_PULL_ITEMS = 500;
 const MAX_PULL_BYTES = 8 * 1024 * 1024;
+
+/** Hosts /image will fetch from. Anything else is refused, so this can't be used as an open proxy. */
+const IMAGE_HOSTS = [/^mymaps\.usercontent\.google\.com$/, /^lh[3-6]\.googleusercontent\.com$/];
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const IMAGE_CACHE_SECONDS = 30 * 24 * 60 * 60;
 
 type Role = "read" | "edit";
 
@@ -259,13 +269,71 @@ async function purgeTombstones(env: Env) {
   ]);
 }
 
+function imageError(status: number, message: string) {
+  return new Response(message, {
+    status,
+    headers: { ...CORS, "Content-Type": "text/plain", "Cache-Control": "no-store" },
+  });
+}
+
+/**
+ * Fetches an image from an allowed host and serves it so any site can show it. Nothing from the
+ * caller (cookies, referrer) is forwarded. Responses are kept in the edge cache; these photo URLs
+ * don't change, and Google marks them private so Cloudflare wouldn't otherwise cache them.
+ */
+async function proxyImage(request: Request, url: URL, ctx: ExecutionContext): Promise<Response> {
+  const raw = url.searchParams.get("url");
+  let target: URL;
+  try {
+    target = new URL(raw ?? "");
+  } catch {
+    return imageError(400, "bad url");
+  }
+  if (target.protocol !== "https:" || target.port || target.username || target.password || !IMAGE_HOSTS.some((h) => h.test(target.hostname))) {
+    return imageError(403, "host not allowed");
+  }
+
+  // Keyed on the target alone, so differently-encoded requests for the same photo share an entry.
+  const cacheKey = new Request(`https://image-cache.invalid/${encodeURIComponent(target.href)}`);
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey);
+  if (hit) return request.method === "HEAD" ? new Response(null, hit) : hit;
+
+  // Redirects aren't followed: one could lead off the allowed hosts.
+  const upstream = await fetch(target.href, { redirect: "manual", headers: { Accept: "image/*" } });
+  if (!upstream.ok) return imageError(upstream.status === 404 ? 404 : 502, `upstream ${upstream.status}`);
+  const type = upstream.headers.get("Content-Type") ?? "";
+  // SVG can carry script, and nothing here needs it.
+  if (!/^image\/(jpeg|png|gif|webp|avif|heic|heif)\b/i.test(type)) return imageError(502, "not an image");
+  const body = await upstream.arrayBuffer();
+  if (body.byteLength > MAX_IMAGE_BYTES) return imageError(502, "image too large");
+
+  const response = new Response(body, {
+    headers: {
+      ...CORS,
+      "Content-Type": type,
+      "Cache-Control": `public, max-age=${IMAGE_CACHE_SECONDS}, immutable`,
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    },
+  });
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return request.method === "HEAD" ? new Response(null, response) : response;
+}
+
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     const ip = request.headers.get("CF-Connecting-IP") ?? "local";
     try {
       if (request.method === "OPTIONS") return empty(204);
       if (url.pathname === "/health") return json({ ok: true });
+
+      if (url.pathname === "/image" && (request.method === "GET" || request.method === "HEAD")) {
+        await limit(env, env.IMAGE_LIMIT, ip);
+        return await proxyImage(request, url, ctx);
+      }
 
       if (url.pathname === "/collections" && request.method === "POST") {
         await limit(env, env.CREATE_LIMIT, ip);

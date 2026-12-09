@@ -224,3 +224,21 @@ test("a snapshot larger than one page can be paged through after a reset", async
   assert.equal(seen.size, 599);
   assert.ok(!seen.has("a0-0"));
 });
+
+test("image proxy refuses anything but https URLs on Google photo hosts", async () => {
+  const image = (url) => fetch(`${BASE}/image?url=${encodeURIComponent(url)}`);
+  assert.equal((await fetch(`${BASE}/image`)).status, 400);
+  assert.equal((await image("not a url")).status, 400);
+  for (const url of [
+    "https://example.com/a.jpg",
+    "http://lh3.googleusercontent.com/a",
+    "https://lh3.googleusercontent.com.evil.com/a",
+    "https://mymaps.usercontent.google.com:8443/a",
+    "https://user:pw@lh3.googleusercontent.com/a",
+    "https://metadata.google.internal/",
+  ]) {
+    const res = await image(url);
+    assert.equal(res.status, 403, url);
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+  }
+});
