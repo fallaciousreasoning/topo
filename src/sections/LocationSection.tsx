@@ -23,6 +23,7 @@ import { repeatString } from "../utils/array";
 import ImageGallery from "../components/ImageGallery";
 import { useShareItem } from "../components/ShareItemButton";
 import { setSelectedShape } from "../utils/selectedShapeSignal";
+import DescriptionText from "../components/DescriptionText";
 import { findPlaceUrl } from "../seo/placeLink";
 
 const joinBits = (bits: (string | number | boolean | null | undefined)[]) => bits
@@ -307,6 +308,10 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
           </StatusBarButton>
         </div>
       </div>
+
+      {existingPoint?.description && (
+        <DescriptionText text={existingPoint.description} className="text-sm mb-3" />
+      )}
 
       {isHut && hut && (
         <div>

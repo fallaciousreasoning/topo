@@ -3,11 +3,15 @@ import { Point } from "./point";
 import { garminColorNameToHex, randomTrackColor } from "../utils/gpxColors";
 
 /**
- * Reads a track/route color from a gpx_style:color or gpxx:DisplayColor
- * extension, if present. Returns undefined if no recognized color extension
- * is found.
+ * Reads a track/route/waypoint color from a gpx_style:color, osmand:color or
+ * gpxx:DisplayColor extension, if present. Returns undefined if no recognized
+ * color extension is found.
  */
-function parseTrackColor(el: Element): string | undefined {
+function parseColor(el: Element): string | undefined {
+  // OsmAnd writes #RRGGBB, or #AARRGGBB with alpha first.
+  const osmandColor = el.getElementsByTagName("osmand:color")[0]?.textContent?.trim();
+  if (osmandColor && /^#?([0-9a-f]{6}|[0-9a-f]{8})$/i.test(osmandColor)) return `#${osmandColor.replace("#", "").slice(-6)}`;
+
   const styleColor = el.getElementsByTagName("gpx_style:color")[0]?.textContent?.trim();
   if (styleColor) return styleColor.startsWith("#") ? styleColor : `#${styleColor}`;
 
@@ -57,7 +61,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
   const trkElements = xmlDoc.querySelectorAll("trk");
   trkElements.forEach((trk) => {
     const name = trk.querySelector("name")?.textContent || undefined;
-    const color = parseTrackColor(trk) ?? randomTrackColor();
+    const color = parseColor(trk) ?? randomTrackColor();
     const coordinates: [number, number][] = [];
 
     // Get all track points from all track segments
@@ -79,7 +83,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
   const rteElements = xmlDoc.querySelectorAll("rte");
   rteElements.forEach((rte) => {
     const name = rte.querySelector("name")?.textContent || undefined;
-    const color = parseTrackColor(rte) ?? randomTrackColor();
+    const color = parseColor(rte) ?? randomTrackColor();
     const coordinates: [number, number][] = [];
 
     // Get all route points
@@ -117,7 +121,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
         coordinates: [lon, lat], // GeoJSON format: [lng, lat]
         tags,
         description,
-        color: "#3b82f6",
+        color: parseColor(wpt) ?? "#3b82f6",
       });
     }
   });

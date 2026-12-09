@@ -12,6 +12,7 @@ import { getLineLength } from "../utils/distance";
 import { buildFullCoordinates } from "../tracks/trackUtils";
 import type { Track } from "../tracks/track";
 import { downloadGPX, exportGPX } from "../utils/exportGPX";
+import DescriptionText from "../components/DescriptionText";
 
 function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
   const km = useMemo(() => getLineLength(buildFullCoordinates(track)), [track]);
@@ -106,7 +107,7 @@ export default function PreviewSection() {
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: p.color ?? "#3b82f6" }} />
                   <h3 className="font-medium flex-1 truncate">{p.name || "Untitled point"}</h3>
                 </div>
-                {p.description && <p className="text-sm text-gray-600 whitespace-pre-line mt-1">{p.description}</p>}
+                {p.description && <DescriptionText text={p.description} className="text-sm text-gray-600 mt-1" />}
               </Card>
             ))}
           </>

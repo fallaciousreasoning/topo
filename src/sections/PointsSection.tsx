@@ -8,6 +8,7 @@ import { useRouteUpdater } from "../routing/router";
 import type { Tag } from "../caches/schema";
 import { tagName, useTagMap, useTags } from "../sync/ui";
 import Input from "../components/Input";
+import { descriptionText } from "../utils/description";
 import { matchesAll, queryParts } from "../search/textMatch";
 import ImportGPXButton from "../components/ImportGPXButton";
 
@@ -27,8 +28,8 @@ function PointCard({ point, onClick, tagMap }: { point: Point; onClick: () => vo
               <span className="ml-2 text-xs font-normal px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded align-middle">Shared</span>
             )}
           </h3>
-          {point.description && (
-            <p className="text-sm text-gray-600 truncate">{point.description}</p>
+          {point.description && descriptionText(point.description) && (
+            <p className="text-sm text-gray-600 truncate">{descriptionText(point.description)}</p>
           )}
           {tags.length > 0 && (
             <div className="flex gap-1 mt-1 flex-wrap">
@@ -64,20 +65,18 @@ export default function PointsSection() {
       if (filterTag && !p.tags.includes(filterTag)) return false;
       if (!parts.length) return true;
       const tagNames = p.tags.map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything).map(tagName);
-      return matchesAll(parts, [p.name ?? `Untitled Point ${p.id}`, p.description, ...tagNames]);
+      return matchesAll(parts, [p.name ?? `Untitled Point ${p.id}`, p.description && descriptionText(p.description), ...tagNames]);
     });
   }, [points, filterTag, query, tagMap]);
 
   const handleOpenPoint = (point: Point) => {
-    updateRoute({ page: `point/${point.id}` });
+    const [lon, lat] = point.coordinates;
+    const name = point.name ? `/${encodeURIComponent(point.name)}` : "";
+    updateRoute({ page: `location/${lat}/${lon}${name}`, lat, lon });
   };
 
   return (
     <Section closable page="points" title="Points">
-      <div className="flex flex-col mb-2">
-        <ImportGPXButton />
-      </div>
-
       {points.length > 0 && (
         <Input type="search" placeholder="Filter points..." value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
@@ -109,6 +108,10 @@ export default function PointsSection() {
           <PointCard key={p.id} point={p} onClick={() => handleOpenPoint(p)} tagMap={tagMap} />
         ))}
       </ul>
+
+      <div className="flex flex-col mt-4">
+        <ImportGPXButton />
+      </div>
     </Section>
   );
 }

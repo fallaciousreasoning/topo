@@ -21,7 +21,8 @@ export function exportGPX(tracks: Track[], points: Point[], tagName: (id: string
     lines.push('<?xml version="1.0" encoding="UTF-8"?>')
     lines.push('<gpx version="1.1" creator="NZ Topo" xmlns="http://www.topografix.com/GPX/1/1"')
     lines.push('  xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3"')
-    lines.push('  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0.2">')
+    lines.push('  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0.2"')
+    lines.push('  xmlns:osmand="https://osmand.net/docs/technical/osmand-file-formats/osmand-gpx">')
 
     for (const track of tracks) {
         lines.push('  <trk>')
@@ -51,6 +52,8 @@ export function exportGPX(tracks: Track[], points: Point[], tagName: (id: string
         if (point.description) lines.push(`    <desc>${escapeXml(point.description)}</desc>`)
         const type = point.tags.map(tagName).find(Boolean)
         if (type) lines.push(`    <type>${escapeXml(type)}</type>`)
+        // GPX has no standard waypoint color; OsmAnd's extension is the most widely read.
+        if (point.color) lines.push(`    <extensions><osmand:color>${point.color}</osmand:color></extensions>`)
         lines.push('  </wpt>')
     }
 

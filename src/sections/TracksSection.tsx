@@ -71,10 +71,6 @@ export default function TracksSection() {
 
   return (
     <Section closable page="tracks" title="Tracks">
-      <div className="flex flex-col mb-2">
-        <ImportGPXButton />
-      </div>
-
       {tracks.length > 0 && (
         <Input type="search" placeholder="Filter tracks..." value={query} onChange={e => setQuery(e.target.value)} />
       )}
@@ -96,6 +92,10 @@ export default function TracksSection() {
       <ul className="flex flex-col gap-2 mt-2">
         {filteredTracks.map(t => <TrackCard key={t.id} track={t} tagMap={tagMap} />)}
       </ul>
+
+      <div className="flex flex-col mt-4">
+        <ImportGPXButton />
+      </div>
     </Section>
   );
 }

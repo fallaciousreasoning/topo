@@ -4,6 +4,7 @@ import db from '../caches/indexeddb';
 import { matchRank, matchesAll, queryParts } from './textMatch';
 import { buildFullCoordinates } from '../tracks/trackUtils';
 import { getLineMidpoint } from '../utils/distance';
+import { descriptionText } from '../utils/description';
 
 const searchNzPlaces = async (query: string, maxResults = 100): Promise<Place[]> => {
     const lowerQueryParts = queryParts(query)
@@ -44,7 +45,7 @@ const searchPoints = async (query: string, maxResults = 100): Promise<Place[]> =
     const results: Place[] = []
     for (const point of points) {
         const name = point.name ?? `Untitled Point ${point.id}`
-        if (!matchesAll(parts, [name, point.description])) continue
+        if (!matchesAll(parts, [name, point.description && descriptionText(point.description)])) continue
 
         results.push({
             name,

@@ -10,12 +10,18 @@ import { shareUrl } from "../sync/links";
 import { isEditable, isViewOnly } from "../sync/items";
 import { LinkActions, SmallButton, SyncStatus, TagBadge, tagName } from "../sync/ui";
 
-function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: string; canRemove: boolean; tagId: string }) {
+function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: string; canRemove: boolean; tagId: string; coordinates?: [number, number] }) {
   const updateRoute = useRouteUpdater();
   return (
     <li className="flex items-center gap-2 bg-white rounded shadow px-2 py-1">
       <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: props.color ?? "#3b82f6" }} />
-      <button className="flex-1 text-left truncate" onClick={() => updateRoute({ page: `${props.kind}/${props.id}` })}>
+      <button className="flex-1 text-left truncate" onClick={() => {
+        // Points open their map view (which has an edit button); tracks open their page.
+        if (props.coordinates) {
+          const [lon, lat] = props.coordinates;
+          updateRoute({ page: `location/${lat}/${lon}/${encodeURIComponent(props.name)}`, lat, lon });
+        } else updateRoute({ page: `${props.kind}/${props.id}` });
+      }}>
         {props.name}
       </button>
       {props.canRemove && (
@@ -208,30 +214,7 @@ export default function TagSection() {
 
         <SharingCard tag={tag} itemCount={count} />
 
-        <div>
-          <h3 className="font-semibold">Tracks ({tracks.length})</h3>
-          <ul className="flex flex-col gap-1 mt-1">
-            {tracks.map((t) => (
-              <ItemRow key={t.id} kind="track" id={t.id!} name={t.name ?? `Untitled Track ${t.id}`} color={t.color}
-                canRemove={canEdit} tagId={tag.id} />
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h3 className="font-semibold">Points ({points.length})</h3>
-          <ul className="flex flex-col gap-1 mt-1">
-            {points.map((p) => (
-              <ItemRow key={p.id} kind="point" id={p.id!} name={p.name ?? `Untitled Point ${p.id}`} color={p.color}
-                canRemove={canEdit} tagId={tag.id} />
-            ))}
-          </ul>
-          {canEdit && count === 0 && (
-            <p className="text-sm text-gray-500 mt-1">To add tracks or points, open one and add this tag.</p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-2 border-t pt-3">
+        <div className="flex flex-wrap gap-2">
           {!shared ? (
             <>
               <SmallButton variant="plain" onClick={() => remove(true)}>Delete tag, keep items</SmallButton>
@@ -247,6 +230,30 @@ export default function TagSection() {
                 <SmallButton variant="danger" onClick={destroy}>Stop sharing for everyone</SmallButton>
               )}
             </>
+          )}
+        </div>
+
+        <div>
+          <h3 className="font-semibold">Tracks ({tracks.length})</h3>
+          <ul className="flex flex-col gap-1 mt-1">
+            {tracks.map((t) => (
+              <ItemRow key={t.id} kind="track" id={t.id!} name={t.name ?? `Untitled Track ${t.id}`} color={t.color}
+                canRemove={canEdit} tagId={tag.id} />
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="font-semibold">Points ({points.length})</h3>
+          <ul className="flex flex-col gap-1 mt-1">
+            {points.map((p) => (
+              <ItemRow key={p.id} kind="point" id={p.id!} name={p.name ?? `Untitled Point ${p.id}`} color={p.color}
+                coordinates={p.coordinates}
+                canRemove={canEdit} tagId={tag.id} />
+            ))}
+          </ul>
+          {canEdit && count === 0 && (
+            <p className="text-sm text-gray-500 mt-1">To add tracks or points, open one and add this tag.</p>
           )}
         </div>
       </div>
