@@ -159,8 +159,12 @@ export default function TagSection() {
   const count = tracks.length + points.length;
 
   const remove = async (keepItems: boolean) => {
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const contents = `${plural(tracks.length, "track")} and ${plural(points.length, "point")}`;
     const message = !shared
-      ? `Delete the tag “${tagName(tag)}”? Its ${count} track${count === 1 ? "" : "s"} and points are kept.`
+      ? keepItems
+        ? `Delete the tag “${tagName(tag)}”? Its ${contents} are kept.`
+        : `Delete the tag “${tagName(tag)}” and its ${contents}? Items that also have other tags are kept. This can't be undone.`
       : keepItems
         ? "Stop syncing this shared tag on this device? You'll keep copies of its tracks and points."
         : "Stop syncing this shared tag and remove its tracks and points from this device? Items that have other tags are kept.";
@@ -229,7 +233,12 @@ export default function TagSection() {
 
         <div className="flex flex-wrap gap-2 border-t pt-3">
           {!shared ? (
-            <SmallButton variant="danger" onClick={() => remove(true)}>Delete tag</SmallButton>
+            <>
+              <SmallButton variant="plain" onClick={() => remove(true)}>Delete tag, keep items</SmallButton>
+              {count > 0 && (
+                <SmallButton variant="danger" onClick={() => remove(false)}>Delete tag and its items</SmallButton>
+              )}
+            </>
           ) : (
             <>
               <SmallButton variant="plain" onClick={() => remove(true)}>Leave, keep copies</SmallButton>
