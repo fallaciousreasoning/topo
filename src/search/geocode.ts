@@ -58,7 +58,7 @@ const searchTracks = async (query: string, maxResults = 100): Promise<Place[]> =
     const results: Place[] = []
     for (const track of tracks) {
         const name = trackName(track)
-        if (!matchesAll(parts, [name])) continue
+        if (!matchesAll(parts, [name, track.description && descriptionText(track.description)])) continue
 
         const coords = buildFullCoordinates(track)
         if (!coords.length) continue

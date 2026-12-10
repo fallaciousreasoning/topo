@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import Section from "./Section";
 import Card from "../components/Card";
 import { itemStore } from "../caches/indexeddb";
 import { ItemKind, Tag, hasKeys } from "../caches/schema";
 import { useParams, useRouteUpdater } from "../routing/router";
+import { useDraft } from "../hooks/useDraft";
 import { pageId, tagPage } from "../routing/routes";
 import { useOpenPoint } from "../map/useOpenPoint";
 import { deleteSharedTag, syncEngine } from "../sync";
@@ -157,9 +158,8 @@ export default function TagSection() {
   const id = pageId(params.page, "tag");
   const tag = useLiveQuery(() => (id ? itemStore.getTag(id) : undefined), [id]);
   const items = useLiveQuery(() => (id ? itemStore.getTagItems(id) : undefined), [id]);
-  const [name, setName] = useState("");
-
-  useEffect(() => setName(tag?.name ?? ""), [tag?.id, tag?.name]);
+  // Keyed by the tag's id, so closing the section saves what was typed.
+  const name = useDraft(tag?.name ?? "", (name) => id && itemStore.renameTag(id, name), id);
 
   if (!id || !tag || tag.everything) return null;
   const shared = hasKeys(tag);
@@ -207,9 +207,7 @@ export default function TagSection() {
           {canEdit ? (
             <input
               className="w-full border rounded px-2 py-1"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={() => name !== tag.name && itemStore.renameTag(tag.id, name)}
+              {...name}
             />
           ) : (
             <div className="font-medium">{tagName(tag)}</div>

@@ -27,6 +27,7 @@ export function exportGPX(tracks: Track[], points: Point[], tagName: (id: string
     for (const track of tracks) {
         lines.push('  <trk>')
         if (track.name) lines.push(`    <name>${escapeXml(track.name)}</name>`)
+        if (track.description) lines.push(`    <desc>${escapeXml(track.description)}</desc>`)
         if (track.color) {
             lines.push('    <extensions>')
             lines.push('      <gpxx:TrackExtension>')

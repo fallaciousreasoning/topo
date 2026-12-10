@@ -370,6 +370,17 @@ export function createItemStore(db: TileDb, getClock: () => HybridClock) {
     getTrack: async (id: number) => liveOne(await db.tracks.get(id)),
 
     updatePoint: (point: Point) => save("point", point),
+
+    /**
+     * Changes some fields of a track or point on top of its latest saved state - for edits that
+     * land a while after the page rendered (a debounced text field), which would otherwise
+     * overwrite anything changed in between (a tag, its colour, a sync from another device).
+     */
+    async patch<K extends ItemKind>(kind: K, id: number, fields: Partial<K extends "track" ? Track : Point>) {
+      const latest = await db.itemTable(kind).get(id);
+      if (!latest || latest.deleted) return;
+      await save(kind, { ...latest, ...fields } as Item);
+    },
     deletePoint: (point: Point) => remove("point", point.id!),
     getPoints: async () => live(await db.points.toArray()),
     getPoint: async (id: number) => liveOne(await db.points.get(id)),

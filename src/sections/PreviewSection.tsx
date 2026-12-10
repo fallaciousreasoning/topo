@@ -16,6 +16,7 @@ import PointCard from "../components/PointCard";
 import { tagPage } from "../routing/routes";
 import { trackName } from "../tracks/itemDisplay";
 import { ColorDot } from "../components/ItemBadges";
+import DescriptionText from "../components/DescriptionText";
 
 function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
   const km = useMemo(() => getLineLength(buildFullCoordinates(track)), [track]);
@@ -26,6 +27,9 @@ function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
         <h3 className="font-medium flex-1 truncate">{trackName(track)}</h3>
         <span className="text-sm text-gray-500">{km.toFixed(2)} km</span>
       </div>
+      {track.description && (
+        <DescriptionText text={track.description} className="text-sm text-gray-600 mt-1" imageClassName="max-h-80 object-cover" />
+      )}
       {track.coordinates.length >= 2 && <ElevationChart track={track} />}
     </Card>
   );

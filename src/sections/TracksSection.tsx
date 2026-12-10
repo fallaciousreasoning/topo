@@ -11,6 +11,8 @@ import { trackPage } from "../routing/routes";
 import { trackName } from "../tracks/itemDisplay";
 import { ColorDot, SharedBadge, TagChips } from "../components/ItemBadges";
 import ItemListSection from "./ItemListSection";
+import { descriptionText } from "../utils/description";
+import DescriptionText from "../components/DescriptionText";
 
 function TrackCard({ track, tags }: { track: Track; tags: Tag[] }) {
   const updateRoute = useRouteUpdater();
@@ -29,6 +31,14 @@ function TrackCard({ track, tags }: { track: Track; tags: Tag[] }) {
           <TagChips tags={tags} />
         </div>
       </div>
+      {track.description && (
+        <DescriptionText
+          text={track.description}
+          compact
+          className="text-sm text-gray-600 mt-1"
+          imageClassName="max-h-80 object-cover"
+        />
+      )}
     </Card>
   );
 }
@@ -42,7 +52,7 @@ export default function TracksSection() {
       title="Tracks"
       noun="tracks"
       items={tracks}
-      searchTexts={(t) => [trackName(t)]}
+      searchTexts={(t) => [trackName(t), t.description && descriptionText(t.description)]}
       renderItem={(t, tags) => <TrackCard track={t} tags={tags} />}
     />
   );

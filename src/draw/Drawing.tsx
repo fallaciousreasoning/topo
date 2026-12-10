@@ -10,10 +10,17 @@ import { debounce } from "../utils/debounce";
 import { RoutingManager } from "./routingManager";
 import { closestPlace } from "../search/nearest";
 import { getPlaces } from "../search/places";
+import type { Track } from "../tracks/track";
 
 const Context = createContext<Drawing | undefined>(undefined);
 
-const debouncedSave = debounce(db.updateTrack, 500);
+// Saves only the track's shape - the one thing the editor changes. Its copy of everything else
+// (name, description, colour, tags) is from when editing started and may since have been changed
+// on the track's page.
+const debouncedSave = debounce(
+  (track: Track) => db.patch("track", track.id!, { coordinates: track.coordinates, routedSegments: track.routedSegments }),
+  500,
+);
 
 function EditableTrack({ id }: { id: number }) {
   const { map } = useMap();
@@ -51,6 +58,8 @@ function EditableTrack({ id }: { id: number }) {
             const place = closestPlace(lat, lng, places, 20);
             const name = place ? `Track near ${place.name}` : undefined;
             d!.updateTrackSilently({ name });
+            // Unless it's been named meanwhile
+            if (name) db.getTrack(id).then(latest => latest && !latest.name && db.patch("track", id, { name }));
           });
         }
         debouncedSave(d!.track);

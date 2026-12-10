@@ -3,6 +3,8 @@ import type { Syncable } from "../sync/syncable";
 export interface Track extends Syncable {
   id?: number;
   name?: string;
+  /** Plain text, plus markdown images - see utils/description.ts. */
+  description?: string;
   color?: string;
   tags?: string[];
   coordinates: [number, number][];

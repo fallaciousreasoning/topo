@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
+import { useDraft } from "../hooks/useDraft";
 import Section from "./Section";
 import { useLiveQuery } from "dexie-react-hooks";
 import db from "../caches/indexeddb";
@@ -14,8 +15,6 @@ import { DEFAULT_ITEM_COLOR, pointName } from "../tracks/itemDisplay";
 export default function PointSection() {
   const params = useParams();
   const updateRoute = useRouteUpdater();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
   const tagMap = useTagMap();
 
   // Extract point ID from page parameter (e.g., "point/123")
@@ -26,13 +25,13 @@ export default function PointSection() {
     [pointId],
   );
 
-  // Initialize local state when point loads
-  useEffect(() => {
-    if (point) {
-      setName(point.name ?? "");
-      setDescription(point.description ?? "");
-    }
-  }, [point?.id]);
+  // Keyed by pointId, so closing the section (or opening another point) saves what was typed.
+  const name = useDraft(point?.name ?? "", (name) => pointId && db.patch("point", pointId, { name }), pointId);
+  const description = useDraft(
+    point?.description ?? "",
+    (description) => pointId && db.patch("point", pointId, { description }),
+    pointId,
+  );
 
   if (!pointId || !point) return null;
 
@@ -68,10 +67,8 @@ export default function PointSection() {
           <label className="text-sm text-gray-600 block mb-1">Name</label>
           <input
             className="w-full border rounded px-2 py-1"
-            value={name}
             placeholder={pointName({ id: point.id })}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={(e) => db.updatePoint({ ...point, name: e.target.value })}
+            {...name}
           />
         </div>
 
@@ -82,9 +79,7 @@ export default function PointSection() {
           <textarea
             className="w-full border rounded p-2"
             placeholder="Add description..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            onBlur={(e) => db.updatePoint({ ...point, description: e.target.value })}
+            {...description}
             rows={4}
           />
         </div>

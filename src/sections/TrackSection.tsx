@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
+import { useDraft } from "../hooks/useDraft";
 import Section from "./Section";
 import { useLiveQuery } from "dexie-react-hooks";
 import db from "../caches/indexeddb";
@@ -14,7 +15,6 @@ import { DEFAULT_ITEM_COLOR, trackName } from "../tracks/itemDisplay";
 export default function TrackSection() {
   const params = useParams();
   const updateRoute = useRouteUpdater();
-  const [name, setName] = useState("");
 
   const trackId = numericPageId(params.page, "track");
 
@@ -23,9 +23,13 @@ export default function TrackSection() {
     [trackId],
   );
 
-  useEffect(() => {
-    if (track) setName(track.name ?? "");
-  }, [track?.id]);
+  // Keyed by trackId, so closing the section (or opening another track) saves what was typed.
+  const name = useDraft(track?.name ?? "", (name) => trackId && db.patch("track", trackId, { name }), trackId);
+  const description = useDraft(
+    track?.description ?? "",
+    (description) => trackId && db.patch("track", trackId, { description }),
+    trackId,
+  );
 
   if (!trackId || !track) return null;
 
@@ -54,10 +58,18 @@ export default function TrackSection() {
           <label className="text-sm text-gray-600 block mb-1">Name</label>
           <input
             className="w-full border rounded px-2 py-1"
-            value={name}
             placeholder={trackName({ id: track.id })}
-            onChange={e => setName(e.target.value)}
-            onBlur={e => db.updateTrack({ ...track, name: e.target.value })}
+            {...name}
+          />
+        </div>
+
+        <div>
+          <label className="text-sm text-gray-600 block mb-1">Description</label>
+          <textarea
+            className="w-full border rounded p-2"
+            placeholder="Add description..."
+            rows={4}
+            {...description}
           />
         </div>
 

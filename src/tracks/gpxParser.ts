@@ -23,6 +23,11 @@ function parseColor(el: Element): string | undefined {
 }
 
 /** Drops consecutive duplicate points (Strava etc. repeat the last fix while you're stopped). */
+/** Text of `el`'s own <tag> child - not a descendant's, e.g. a track point's own <desc>. */
+function childText(el: Element, tag: string): string | undefined {
+  return Array.from(el.children).find((child) => child.localName === tag)?.textContent || undefined;
+}
+
 function dedupe(coords: [number, number][]): [number, number][] {
   return coords.filter((c, i) => i === 0 || c[0] !== coords[i - 1][0] || c[1] !== coords[i - 1][1]);
 }
@@ -62,6 +67,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
   const trkElements = xmlDoc.querySelectorAll("trk");
   trkElements.forEach((trk) => {
     const name = trk.querySelector("name")?.textContent || undefined;
+    const description = childText(trk, "desc");
     const color = parseColor(trk) ?? randomTrackColor();
     const coordinates: [number, number][] = [];
 
@@ -76,7 +82,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
     });
 
     if (coordinates.length > 0) {
-      tracks.push({ name, color, coordinates: dedupe(coordinates) });
+      tracks.push({ name, description, color, coordinates: dedupe(coordinates) });
     }
   });
 
@@ -84,6 +90,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
   const rteElements = xmlDoc.querySelectorAll("rte");
   rteElements.forEach((rte) => {
     const name = rte.querySelector("name")?.textContent || undefined;
+    const description = childText(rte, "desc");
     const color = parseColor(rte) ?? randomTrackColor();
     const coordinates: [number, number][] = [];
 
@@ -98,7 +105,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
     });
 
     if (coordinates.length > 0) {
-      tracks.push({ name, color, coordinates: dedupe(coordinates) });
+      tracks.push({ name, description, color, coordinates: dedupe(coordinates) });
     }
   });
 
