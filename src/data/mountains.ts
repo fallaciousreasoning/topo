@@ -54,4 +54,16 @@ const MOUNTAINS_URL = 'https://raw.githubusercontent.com/fallaciousreasoning/nz-
 
 /** climbnz mountains by link. Empty when they can't be loaded (e.g. offline); retried next call. */
 export const getMountains = () =>
-    cachedJson<{ [link: string]: Mountain }>(MOUNTAINS_URL).catch(() => ({} as { [link: string]: Mountain }))
+    cachedJson<{ [link: string]: Mountain }>(MOUNTAINS_URL)
+        .then(mountains => {
+            for (const mountain of Object.values(mountains)) parseLatLngs(mountain)
+            return mountains
+        })
+        .catch(() => ({} as { [link: string]: Mountain }))
+
+/** mountains.json has its coordinates as strings ("-43.59"); make them numbers, in place (so
+ * repeat calls on the cached data are no-ops), including on each mountain's sub-areas. */
+const parseLatLngs = (mountain: Mountain) => {
+    if (mountain.latlng) mountain.latlng = [Number(mountain.latlng[0]), Number(mountain.latlng[1])]
+    for (const place of mountain.places ?? []) parseLatLngs(place)
+}

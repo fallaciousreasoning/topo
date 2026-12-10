@@ -1,5 +1,6 @@
 import React from "react"
 import { useClusteredSource } from "../hooks/useClusteredSource"
+import { peakClusterOptions } from "./peakClusters"
 import { useLayerHandler } from "../hooks/useLayerClickHandler"
 import { usePromise } from "../hooks/usePromise"
 import { useRouteUpdater } from "../routing/router"
@@ -68,18 +69,6 @@ const getFeatures = async () => {
 const peakLabel = (name: unknown, elevation: unknown) =>
     typeof elevation === 'number' && elevation > 0 ? `${name} (${elevation}m)` : `${name}`
 
-// With a reduce function, Supercluster seeds each cluster with a copy of its first point's
-// properties (name, elevation, geometry) - that's what a cluster is drawn and labelled as. Note
-// features carry no `occurrence` property, so this reduce never actually picks the highest peak.
-const CLUSTER_OPTIONS = {
-    maxZoom: 10,
-    reduce: (accumulator: any, current: any) => {
-        if (!accumulator.occurrence || accumulator.occurrence.elevation < current.occurrence.elevation) {
-            accumulator.occurrence = current.occurrence;
-        }
-    },
-}
-
 export default {
     id: 'mountains',
     name: 'Mountains',
@@ -89,7 +78,7 @@ export default {
     source: () => {
         const { result } = usePromise(getFeatures, [])
 
-        useClusteredSource('mountains', result?.features as GeoJSON.Feature<GeoJSON.Point>[] | undefined, CLUSTER_OPTIONS)
+        useClusteredSource('mountains', result?.features as GeoJSON.Feature<GeoJSON.Point>[] | undefined, peakClusterOptions)
 
         const updateRoute = useRouteUpdater()
 
@@ -128,6 +117,8 @@ export default {
                         ['get', 'name'],
                     ],
                     'text-size': 12,
+                    // Where labels collide, the higher peak keeps its label.
+                    'symbol-sort-key': ['-', ['get', 'elevation']],
                     "text-font": [
                         "Open Sans Italic"
                     ],
