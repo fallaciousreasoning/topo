@@ -1,7 +1,9 @@
 import { convertNZMGReferenceToLatLng, convertTopo50ReferenceToLatLng } from '../utils/mapReference';
-import { getPlaces, type Place } from './places';
+import { getPlaces } from './places';
+import type { Place } from './place';
+import { pointToPlace } from './nearest';
 import db from '../caches/indexeddb';
-import { matchRank, matchesAll, queryParts } from './textMatch';
+import { bestMatches, matchesAll, queryParts } from './textMatch';
 import { buildFullCoordinates } from '../tracks/trackUtils';
 import { getLineMidpoint } from '../utils/distance';
 import { coordsBbox } from '../utils/bbox';
@@ -13,17 +15,9 @@ const searchNzPlaces = async (query: string, maxResults = 100): Promise<Place[]>
     const lowerQueryParts = queryParts(query)
     if (!lowerQueryParts.length) return []
 
-    const places = await getPlaces()
-
-    const results: Place[] = []
-    for (const place of places) {
-        const match = matchRank(lowerQueryParts, place.name)
-        if (match === 0) continue
-
-        results.push(place)
-        if (results.length >= maxResults) break
-    }
-    return results
+    // Best matches first - not just the first ones in the data, or "aoraki" could list a dozen
+    // places that merely contain the word ahead of Aoraki itself.
+    return bestMatches(await getPlaces(), lowerQueryParts, p => p.name, maxResults)
 }
 
 const searchMapReferences = async (query: string): Promise<Place[]> => {
@@ -47,15 +41,9 @@ const searchPoints = async (query: string, maxResults = 100): Promise<Place[]> =
 
     const results: Place[] = []
     for (const point of points) {
-        const name = pointName(point)
-        if (!matchesAll(parts, [name, point.description && descriptionText(point.description)])) continue
+        if (!matchesAll(parts, [pointName(point), point.description && descriptionText(point.description)])) continue
 
-        results.push({
-            name,
-            lat: point.coordinates[1].toString(),
-            lon: point.coordinates[0].toString(),
-            type: 'point',
-        })
+        results.push(pointToPlace(point))
         if (results.length >= maxResults) break
     }
     return results
@@ -79,8 +67,8 @@ const searchTracks = async (query: string, maxResults = 100): Promise<Place[]> =
 
         results.push({
             name,
-            lat: lat.toString(),
-            lon: lon.toString(),
+            lat,
+            lon,
             type: 'track',
             // Fit the whole track on selection (see SearchSection), not just its midpoint.
             bbox: [west, south, east, north],

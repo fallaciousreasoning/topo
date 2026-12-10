@@ -3,23 +3,14 @@ import type { OverlayDefinition } from "./config";
 import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
+import { loadNamedFeatures } from "../data/namedFeatures";
 
-const LOCALITIES_URL = '/data/localities.json'
 
 // Localities are dense (~4800 nationwide) and mostly low-priority next to
 // named landforms/water features already shown at lower zooms - held back
 // until 11 to stay out of the way of those, same floor as valleys/geological
 // features.
 const LOCALITIES_MINZOOM = 11
-
-let localitiesPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getLocalities = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!localitiesPromise) {
-        localitiesPromise = fetch(LOCALITIES_URL).then(r => r.json())
-    }
-    return localitiesPromise
-}
 
 export default {
     id: 'localities',
@@ -28,7 +19,7 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getLocalities, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('localities'), [])
 
         if (!data) return null
 

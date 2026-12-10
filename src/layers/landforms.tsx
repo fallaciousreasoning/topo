@@ -4,12 +4,9 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
-import { useLayerHandler } from "../hooks/useLayerClickHandler";
-import { useRouteUpdater } from "../routing/router";
-import { useMap } from "../map/Map";
-import { locationPage } from "../routing/routes";
+import { loadNamedFeatures } from "../data/namedFeatures";
+import { useNamedFeatureClicks } from "../hooks/useNamedFeatureClicks";
 
-const LANDFORMS_URL = '/data/landforms.json'
 
 // Most of this dataset is dense, small features (2500+ named bays alone) -
 // held back until reasonably zoomed in so they don't overwhelm a wide view.
@@ -22,15 +19,6 @@ const CLIFF_SIZE_STOPS: [number, number][] = [
     [1, 12],
     [3, 11],
 ]
-
-let landformsPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getLandforms = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!landformsPromise) {
-        landformsPromise = fetch(LANDFORMS_URL).then(r => r.json())
-    }
-    return landformsPromise
-}
 
 const textPaint = {
     'text-color': '#5c4a1c',
@@ -51,50 +39,12 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getLandforms, [])
-        const updateRoute = useRouteUpdater()
-        const { map } = useMap()
+        const { result: data } = usePromise(() => loadNamedFeatures('landforms'), [])
 
-        useLayerHandler('click', 'landforms-fill-polygon', e => {
-            const feature = e.features?.[0]
-            const name = feature?.properties?.name
-            if (!name) return
-            updateRoute({
-                page: locationPage(e.lngLat.lat, e.lngLat.lng, name)
-            })
-        })
-        useLayerHandler('mouseenter', 'landforms-fill-polygon', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'landforms-fill-polygon', () => {
-            map.getCanvas().style.cursor = ''
-        })
-
-        // Not every landform has OSM polygon/line geometry backing it (some are
-        // gazetteer-only, rendered as a plain point) - those never hit the
-        // fill-polygon layer above, so they need their own click handling.
-        const handlePointClick = (e: any) => {
-            const feature = e.features?.[0]
-            const name = feature?.properties?.name
-            if (!name || feature.geometry.type !== 'Point') return
-            const [lng, lat] = feature.geometry.coordinates
-            updateRoute({
-                page: locationPage(lat, lng, name)
-            })
-        }
-        useLayerHandler('click', 'landforms-label-point', handlePointClick)
-        useLayerHandler('click', 'landforms-label-point-icon', handlePointClick)
-        useLayerHandler('mouseenter', 'landforms-label-point', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'landforms-label-point', () => {
-            map.getCanvas().style.cursor = ''
-        })
-        useLayerHandler('mouseenter', 'landforms-label-point-icon', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'landforms-label-point-icon', () => {
-            map.getCanvas().style.cursor = ''
+        // Gazetteer-only features have no polygon to click, so they're drawn as (clickable) points.
+        useNamedFeatureClicks({
+            areas: ['landforms-fill-polygon'],
+            points: ['landforms-label-point', 'landforms-label-point-icon'],
         })
 
         if (!data) return null
@@ -104,7 +54,7 @@ export default {
             data,
         }}>
             {/* Kept invisible (rather than removed) so an island/bay/plateau
-                stays clickable (see the useLayerHandler above) and single-
+                stays clickable (see useNamedFeatureClicks above) and single-
                 clicking one still opens its location page - the fill itself
                 is redundant permanent clutter, since the base map already
                 shows these areas and a selected one's shape is drawn (in

@@ -4,8 +4,8 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
+import { loadNamedFeatures } from "../data/namedFeatures";
 
-const RIDGES_URL = '/data/ridges.json'
 
 // Scales text to roughly fit within the feature's own on-screen length, using the
 // standard "constant real-world size" trick (see labelSizing.ts/glaciers.tsx) but
@@ -64,15 +64,6 @@ const RIDGE_SIZE_STOPS: [number, number][] = [
     [150, 6],
 ]
 
-let ridgesPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getRidges = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!ridgesPromise) {
-        ridgesPromise = fetch(RIDGES_URL).then(r => r.json())
-    }
-    return ridgesPromise
-}
-
 export default {
     id: 'ridges',
     name: 'Ridge & Range Names',
@@ -80,7 +71,7 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getRidges, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('ridges'), [])
 
         if (!data) return null
 

@@ -1,6 +1,7 @@
 import { getDistance, distanceToGeometry } from "../utils/distance";
-import { getPlaces, type Place } from "./places";
-import db from "../caches/indexeddb";
+import { hasRealShape, type Place } from "./place";
+import type { Point } from "../tracks/point";
+import { pointName } from "../tracks/itemDisplay";
 
 export const closestPlace = (
   lat: number,
@@ -19,7 +20,7 @@ export const closestPlace = (
     // itself for an irregular feature (e.g. a dogleg lake).
     const distance = place.geometry
       ? distanceToGeometry(lat, lon, place.geometry)
-      : getDistance(lat, lon, parseFloat(place.lat), parseFloat(place.lon));
+      : getDistance(lat, lon, place.lat, place.lon);
     if (distance < minDistance || !closest) {
       minDistance = distance;
       closest = place;
@@ -32,21 +33,18 @@ export const closestPlace = (
   return undefined;
 };
 
-export const findPlace = async (lat: number, lon: number) => {
-  // First check saved points
-  const savedPoints = await db.getPoints();
-  const savedPlaces: Place[] = savedPoints.map(point => ({
-    name: point.name ?? `Point ${point.id}`,
-    lat: point.coordinates[1].toString(),
-    lon: point.coordinates[0].toString(),
-    type: 'point'
-  }));
+/** A saved point as a search/lookup Place. */
+export const pointToPlace = (point: Point): Place => ({
+  name: pointName(point),
+  lat: point.coordinates[1],
+  lon: point.coordinates[0],
+  type: "point",
+});
 
-  const closestSavedPoint = closestPlace(lat, lon, savedPlaces, 0.1);
-  if (closestSavedPoint) {
-    return closestSavedPoint;
-  }
-
-  // Fall back to other places
-  return closestPlace(lat, lon, await getPlaces(), 0.1);
-};
+/**
+ * Where to read elevation/slope for `place`, found at lat/lon: the place's own position when it's
+ * a real point (a peak, a hut, ...), otherwise lat/lon itself - a place with line/polygon geometry
+ * (a lake, a track, ...) has a bbox-centre lat/lon that can be well away from where was pressed.
+ */
+export const terrainPosition = (place: Place | null | undefined, lat: number, lon: number) =>
+  place && !hasRealShape(place) ? { lat: place.lat, lon: place.lon } : { lat, lon };

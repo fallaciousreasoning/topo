@@ -4,77 +4,11 @@ import { useLayerHandler } from "../hooks/useLayerClickHandler"
 import { usePromise } from "../hooks/usePromise"
 import { useRouteUpdater } from "../routing/router"
 import { OverlayDefinition } from "./config"
+import { getMountains } from "../data/mountains"
+import { cachedJson } from "../data/json"
 import Source from "../map/Source"
 import Layer from "../map/Layer"
 import { locationPage } from "../routing/routes";
-
-export interface MountainPitch {
-    alpine?: string,
-    commitment?: string,
-    mtcook?: string,
-    aid?: string,
-    ice?: string,
-    mixed?: string,
-    length?: string,
-    bolts?: string,
-    trad: false,
-    ewbank?: string,
-    description?: string
-}
-export interface MountainRoute {
-    link: string
-    /** climbnz's Drupal node id - stable across renames, unlike `link`. */
-    nid?: number
-    name: string,
-    grade?: string,
-    topo_ref?: string,
-    image: string,
-    images: { src: string, width: number, height: number }[],
-    length?: string,
-    pitches: MountainPitch[],
-    quality: number,
-    bolts: number,
-    natural_pro: boolean,
-    description?: string,
-    ascent?: string
-}
-export interface Mountain {
-    name: string;
-    link: string;
-    /** climbnz's Drupal node id - stable across renames, unlike `link`. Keys
-     * the /place/mountain/:nid pages (src/seo/urls.ts). */
-    nid?: number;
-    latlng?: [number, number],
-    altitude: string,
-    access?: string,
-    description?: string,
-    routes: MountainRoute[],
-    places: Mountain[],
-    image: string,
-    images: {
-        src: string,
-        width: number,
-        height: number
-    }[]
-}
-
-const fetchMountains = (): Promise<{ [id: string]: Mountain }> => {
-    return fetch('https://raw.githubusercontent.com/fallaciousreasoning/nz-mountains/main/mountains.json').then(r => r.json())
-}
-
-let mountainsPromise: Promise<{ [id: string]: Mountain }> | undefined
-export const getMountains = () => {
-    if (!mountainsPromise) {
-        mountainsPromise = fetchMountains()
-            .catch(() => {
-                // Don't memoize the failure, or route info stays missing for the whole session
-                // even once the data becomes available (e.g. back online).
-                mountainsPromise = undefined
-                return {}
-            })
-    }
-    return mountainsPromise
-}
 
 const PEAKS_URL = '/data/peaks.json'
 
@@ -85,7 +19,7 @@ const PEAKS_URL = '/data/peaks.json'
 // route/photo data, distinguished by properties.source for the click handler
 // and label below.
 const getGazetteerPeaks = (): Promise<GeoJSON.FeatureCollection> =>
-    fetch(PEAKS_URL).then(r => r.json()).catch(() => ({ type: 'FeatureCollection', features: [] }))
+    cachedJson<GeoJSON.FeatureCollection>(PEAKS_URL).catch(() => ({ type: 'FeatureCollection', features: [] }))
 
 const getFeatures = async () => {
     const [data, gazetteerPeaks] = await Promise.all([getMountains(), getGazetteerPeaks()])

@@ -3,7 +3,7 @@ import Section from './Section';
 import geocode from '../search/geocode';
 import { usePromise } from '../hooks/usePromise';
 import { useRouteUpdater } from '../routing/router';
-import { Place, hasRealShape } from '../search/places';
+import { Place, hasRealShape } from '../search/place';
 import { findContainingRegion } from '../search/regions';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import Input from '../components/Input';
@@ -19,7 +19,7 @@ function ResultRegion({ place }: { place: Place }) {
     const { result: region } = usePromise(
         () => hasRealShape(place)
             ? Promise.resolve(undefined)
-            : findContainingRegion(parseFloat(place.lat), parseFloat(place.lon)),
+            : findContainingRegion(place.lat, place.lon),
         [place],
     )
 
@@ -36,8 +36,7 @@ export default function SearchSection() {
     const { map } = useMap()
 
     const selectResult = async (r: Place) => {
-        const lat = parseFloat(r.lat)
-        const lon = parseFloat(r.lon)
+        const { lat, lon } = r
 
         updateRoute({
             page: r.page ?? locationPage(lat, lon, r.name),

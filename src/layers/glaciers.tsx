@@ -4,8 +4,8 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
+import { loadNamedFeatures } from "../data/namedFeatures";
 
-const GLACIERS_URL = '/data/glaciers.json'
 
 // Nothing shows below zoom 10 - glaciers only reveal once you're reasonably
 // zoomed in, then stay visible with no upper cap. Small glaciers need to be
@@ -49,15 +49,6 @@ const fitTextSizeAtZoom = (zoom: number, shrink = 1) => ['max', MIN_TEXT_SIZE, [
     ['*', shrink, ['/', ['*', ['get', 'sizeKm'], SIZE_TO_FONT_K * Math.pow(2, zoom)], ['length', ['get', 'name']]]],
 ]] as const
 
-let glaciersPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getGlaciers = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!glaciersPromise) {
-        glaciersPromise = fetch(GLACIERS_URL).then(r => r.json())
-    }
-    return glaciersPromise
-}
-
 export default {
     id: 'glaciers',
     name: 'Glacier Names',
@@ -65,7 +56,7 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getGlaciers, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('glaciers'), [])
 
         if (!data) return null
 

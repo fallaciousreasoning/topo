@@ -4,8 +4,8 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
+import { loadNamedFeatures } from "../data/namedFeatures";
 
-const VALLEYS_URL = '/data/valleys.json'
 
 // Valleys/gullies are hidden below zoom 12 entirely - even the biggest basins
 // are a pretty minor feature to be showing on a wide-area view. Above that,
@@ -18,15 +18,6 @@ const VALLEY_SIZE_STOPS: [number, number][] = [
     [3, 12],
 ]
 
-let valleysPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getValleys = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!valleysPromise) {
-        valleysPromise = fetch(VALLEYS_URL).then(r => r.json())
-    }
-    return valleysPromise
-}
-
 export default {
     id: 'valleys',
     name: 'Valley Names',
@@ -34,7 +25,7 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getValleys, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('valleys'), [])
 
         if (!data) return null
 

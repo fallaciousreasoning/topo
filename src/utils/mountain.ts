@@ -1,4 +1,4 @@
-import { Mountain, MountainRoute } from "../layers/mountains";
+import { Mountain, MountainRoute } from "../data/mountains";
 
 export const allRoutes = (mountain: Mountain) => {
     const routes: { [key: string]: MountainRoute } = {}

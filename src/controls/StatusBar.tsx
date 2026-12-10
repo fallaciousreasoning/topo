@@ -1,9 +1,8 @@
 import * as React from 'react'
 import { useMap } from '../map/Map'
-import { getElevation } from '../layers/contours'
-import { findPlace } from '../search/nearest'
-import { hasRealShape } from '../search/places'
-import { slopeAngleSource } from '../layers/slopeAngle'
+import { terrainPosition } from '../search/nearest'
+import { findPlace } from '../search/places'
+import { terrainAt } from '../layers/terrainAt'
 import round from '../utils/round'
 import { useParams } from '../routing/router'
 import { useSetting } from '../utils/settings'
@@ -129,27 +128,13 @@ export default function StatusBar() {
             const abortController = new AbortController()
             const zoom = map.getZoom()
 
-            // First find the place, then use its coordinates for elevation/slope -
-            // but only when it's a real point (a peak, a hut, ...). A place with
-            // real line/polygon geometry (a lake, a track, ...) has a bbox-centre
-            // lat/lon that can be well away from the actual cursor position, so
-            // fall back to the cursor's own coordinates for those.
+            // Snap to the place under the cursor (see terrainPosition) and read the terrain there.
             findPlace(position.lat, position.lng)
                 .catch(() => null)
-                .then((placeData) => {
-                    const useCursorPosition = !placeData || hasRealShape(placeData)
-                    const lat = useCursorPosition ? position.lat : parseFloat(placeData.lat)
-                    const lng = useCursorPosition ? position.lng : parseFloat(placeData.lon)
-
-                    // Fetch elevation and slope angle at the place's location
-                    return Promise.all([
-                        getElevation([lat, lng], zoom, abortController)
-                            .catch(() => null),
-                        slopeAngleSource.calculatePointSlope(lat, lng, zoom)
-                            .catch(() => null),
-                        Promise.resolve(placeData),
-                        Promise.resolve({ lat, lng })
-                    ])
+                .then(async (placeData) => {
+                    const { lat, lon } = terrainPosition(placeData, position.lat, position.lng)
+                    const { elevation, slope } = await terrainAt(lat, lon, zoom, abortController)
+                    return [elevation, slope, placeData, { lat, lng: lon }] as const
                 })
                 .then(([elevationValue, slope, placeData, coords]) => {
                     if (!abortController.signal.aborted) {

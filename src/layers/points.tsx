@@ -4,7 +4,7 @@ import db from "../caches/indexeddb";
 import { OverlayDefinition } from "./config";
 import Layer from "../map/Layer";
 import Source from "../map/Source";
-import { useLayerHandler } from "../hooks/useLayerClickHandler";
+import { useLayerHandler, usePointerCursor } from "../hooks/useLayerClickHandler";
 import { useRouteUpdater, useParams } from "../routing/router";
 import { useLocationPage } from "../routing/Route";
 import { useMap } from "../map/Map";
@@ -74,13 +74,7 @@ export default {
       });
     });
 
-    useLayerHandler("mouseenter", "points-circle", () => {
-      map.getCanvas().style.cursor = "pointer";
-    });
-
-    useLayerHandler("mouseleave", "points-circle", () => {
-      map.getCanvas().style.cursor = "";
-    });
+    usePointerCursor("points-circle");
 
     const geojson: GeoJSON.FeatureCollection = {
       type: "FeatureCollection",

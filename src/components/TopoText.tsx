@@ -3,7 +3,7 @@ import { convertNZMGReferenceToLatLng, convertTopo50ReferenceToLatLng } from '..
 import React from 'react'
 import { useRouteUpdater } from '../routing/router'
 import { useIsMobile } from '../hooks/useMediaQuery'
-import { Hut } from '../layers/huts'
+import { Hut } from '../data/huts'
 import { locationPage } from "../routing/routes";
 
 // Match both NZMG (J34) and Topo50 (BW18) formats

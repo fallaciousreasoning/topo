@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import Section from "./Section";
 import Input from "../components/Input";
 import { usePromise } from "../hooks/usePromise";
-import { getMountains } from "../layers/mountains";
+import { getMountains } from "../data/mountains";
 import MountainCard from "../components/MountainCard";
 
 export default function MountainsSection() {

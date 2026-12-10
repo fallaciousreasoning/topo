@@ -4,13 +4,10 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
-import { useLayerHandler } from "../hooks/useLayerClickHandler";
-import { useRouteUpdater } from "../routing/router";
-import { useMap } from "../map/Map";
 import { ringCentroid } from "../utils/polygonCentroid";
-import { locationPage } from "../routing/routes";
+import { loadNamedFeatures } from "../data/namedFeatures";
+import { useNamedFeatureClicks } from "../hooks/useNamedFeatureClicks";
 
-const WATER_FEATURES_URL = '/data/waterFeatures.json'
 
 // MapLibre's default Polygon label placement anchors at the "pole of
 // inaccessibility" (the widest inscribed circle), not the true centroid - for
@@ -41,15 +38,6 @@ const POLYGON_SIZE_STOPS: [number, number][] = [
     [3, 10],
 ]
 
-let waterFeaturesPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getWaterFeatures = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!waterFeaturesPromise) {
-        waterFeaturesPromise = fetch(WATER_FEATURES_URL).then(r => r.json())
-    }
-    return waterFeaturesPromise
-}
-
 const textPaint = {
     'text-color': '#1c5c8c',
     'text-halo-color': 'rgba(255, 255, 255, 0.85)',
@@ -72,52 +60,13 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getWaterFeatures, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('waterFeatures'), [])
         const centroids = React.useMemo(() => data ? lakeCentroids(data) : null, [data])
-        const updateRoute = useRouteUpdater()
-        const { map } = useMap()
 
-        useLayerHandler('click', 'water-features-fill-polygon', e => {
-            const feature = e.features?.[0]
-            const name = feature?.properties?.name
-            if (!name) return
-            updateRoute({
-                page: locationPage(e.lngLat.lat, e.lngLat.lng, name)
-            })
-        })
-        useLayerHandler('mouseenter', 'water-features-fill-polygon', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'water-features-fill-polygon', () => {
-            map.getCanvas().style.cursor = ''
-        })
-
-        // Not every water feature has OSM polygon geometry backing it (some are
-        // gazetteer-only, rendered as a plain point - e.g. a wetland with no
-        // matching OSM way) - those need their own click handling since they
-        // never hit the fill-polygon layer above.
-        const handlePointClick = (e: any) => {
-            const feature = e.features?.[0]
-            const name = feature?.properties?.name
-            if (!name || feature.geometry.type !== 'Point') return
-            const [lng, lat] = feature.geometry.coordinates
-            updateRoute({
-                page: locationPage(lat, lng, name)
-            })
-        }
-        useLayerHandler('click', 'water-features-label-point', handlePointClick)
-        useLayerHandler('click', 'water-features-label-point-icon', handlePointClick)
-        useLayerHandler('mouseenter', 'water-features-label-point', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'water-features-label-point', () => {
-            map.getCanvas().style.cursor = ''
-        })
-        useLayerHandler('mouseenter', 'water-features-label-point-icon', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'water-features-label-point-icon', () => {
-            map.getCanvas().style.cursor = ''
+        // Gazetteer-only features have no polygon to click, so they're drawn as (clickable) points.
+        useNamedFeatureClicks({
+            areas: ['water-features-fill-polygon'],
+            points: ['water-features-label-point', 'water-features-label-point-icon'],
         })
 
         if (!data || !centroids) return null
@@ -133,7 +82,7 @@ export default {
                 source: 'waterFeatures',
                 minzoom: WATER_FEATURES_MINZOOM,
                 // Kept for both types (so a lake stays clickable - see the
-                // useLayerHandler below - and single-clicking one still
+                // useNamedFeatureClicks above - and single-clicking one still
                 // opens its location page), but lakes render invisible:
                 // tinting every lake in NZ blue at this zoom was a lot of
                 // ink for not much extra information, and a lake's shape is

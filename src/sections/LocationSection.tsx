@@ -2,11 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useRouteUpdater } from "../routing/router";
 import { locationPage, pointPage } from "../routing/routes";
 import { useMap } from "../map/Map";
-import { getElevation } from "../layers/contours";
-import { slopeAngleSource } from "../layers/slopeAngle";
-import { closestPlace, findPlace } from "../search/nearest";
+import { terrainAt } from "../layers/terrainAt";
+import { closestPlace, terrainPosition } from "../search/nearest";
 import { findContainingRegion } from "../search/regions";
-import { getPlaces, findPlaceByExactName, hasRealShape } from "../search/places";
+import { getPlaces, findPlace, findPlaceByExactName } from "../search/places";
+import { hasRealShape } from "../search/place";
 import db from "../caches/indexeddb";
 import { Point } from "../tracks/point";
 import round from "../utils/round";
@@ -16,8 +16,8 @@ import { shareLocation, copyText } from "../utils/share";
 import Section, { Chevron } from "./Section";
 import { useSheet } from "./SectionContainer";
 import { usePromise } from "../hooks/usePromise";
-import { getMountains, Mountain, MountainPitch } from "../layers/mountains";
-import { getHutByName, getHuts, Hut } from "../layers/huts";
+import { getMountains, Mountain, MountainPitch } from "../data/mountains";
+import { getHutByName, getHuts, Hut } from "../data/huts";
 import { getHuntingBlockByName, HuntingBlock } from "../layers/hunting";
 import TopoText from "../components/TopoText";
 import { repeatString } from "../utils/array";
@@ -94,22 +94,14 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
             (!hasRealShape(underlyingPlace) && name.startsWith(underlyingPlace.name)));
         const resolvedPlace = !name || isSamePlace ? underlyingPlace : undefined;
 
-        // Only trust the resolved place's own lat/lon for elevation/slope when
-        // it's a real point (a peak, a hut, ...) - a place with real
-        // line/polygon geometry (a lake, a track, ...) has a bbox-centre
-        // lat/lon that can be well away from the actual clicked position.
-        const useResolvedPlace = resolvedPlace && !hasRealShape(resolvedPlace);
-        const placeLat = useResolvedPlace ? parseFloat(resolvedPlace.lat) : lat;
-        const placeLng = useResolvedPlace ? parseFloat(resolvedPlace.lon) : lng;
-
+        const position = terrainPosition(resolvedPlace, lat, lng);
         return Promise.all([
-          getElevation([placeLat, placeLng], zoom).catch(() => null),
-          slopeAngleSource.calculatePointSlope(placeLat, placeLng, zoom).catch(() => null),
-          Promise.resolve(resolvedPlace ?? (name ? { name } : null)),
-          Promise.resolve(point),
+          terrainAt(position.lat, position.lon, zoom),
+          resolvedPlace ?? (name ? { name } : null),
+          point,
         ]);
       })
-      .then(([elevationValue, slopeValue, placeData, point]) => {
+      .then(([{ elevation: elevationValue, slope: slopeValue }, placeData, point]) => {
         setElevation(elevationValue);
         setSlopeAngle(slopeValue);
         setPlace(placeData);
@@ -179,12 +171,10 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
     setPlaceUrl(null);
     if (existingPoint || !place?.name) return;
     let cancelled = false;
-    const placeLat = parseFloat(place.lat);
-    const placeLon = parseFloat(place.lon);
     findPlaceUrl({
       name: place.name,
-      lat: isNaN(placeLat) ? lat : placeLat,
-      lon: isNaN(placeLon) ? lng : placeLon,
+      lat: place.lat ?? lat,
+      lon: place.lon ?? lng,
       climbnzNid: place.href ? mountains[place.href]?.nid : undefined,
       kind: place.type === "hut" ? "hut" : undefined,
     }).then(url => {

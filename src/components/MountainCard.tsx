@@ -1,7 +1,7 @@
 import React from "react";
 import { allRoutes, getPicture } from "../utils/mountain";
 import Card from "./Card";
-import { Mountain } from "../layers/mountains";
+import { Mountain } from "../data/mountains";
 import { useRouteUpdater } from "../routing/router";
 import { locationPage } from "../routing/routes";
 

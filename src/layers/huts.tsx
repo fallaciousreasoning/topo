@@ -4,65 +4,10 @@ import { useLayerHandler } from "../hooks/useLayerClickHandler";
 import { usePromise } from "../hooks/usePromise";
 import { useRouteUpdater } from "../routing/router";
 import { OverlayDefinition } from "./config";
+import { getHuts } from "../data/huts";
 import Source from "../map/Source";
 import Layer from "../map/Layer";
 import { locationPage } from "../routing/routes";
-
-export interface HutGalleryImage {
-    url: string;
-    caption?: string;
-}
-
-export interface Hut {
-    assetId?: number;
-    name: string;
-    status?: string;
-    region?: string;
-    lat: number;
-    lon: number;
-    bookable?: boolean;
-    facilities?: string[];
-    numberOfBunks?: number;
-    hutCategory?: string;
-    proximityToRoadEnd?: string;
-    introduction?: string;
-    introductionThumbnail?: string;
-    heroImage?: string;
-    webcamUrl?: string;
-    webcamUrls?: string[];
-    gallery?: HutGalleryImage[];
-    staticLink?: string;
-    place?: string;
-    type?: string;
-    // Hut Bagger (hutbagger.co.nz) data
-    hutbaggerUrl?: string;
-    hutbaggerNotes?: string;
-    hutbaggerAmenities?: string[];
-    hutbaggerWaterSource?: string;
-    hutbaggerPhotos?: HutGalleryImage[];
-    topo50Ref?: string;
-    nztmRef?: string;
-    elevationM?: number;
-}
-
-let hutsPromise: Promise<Hut[]>
-export const getHuts = () => {
-    if (!hutsPromise) {
-        hutsPromise = fetch('/data/huts.json').then(r => r.json() as Promise<Hut[]>)
-            .then(data => {
-                for (const hut of data) {
-                    hut.type = 'hut'
-                }
-                return data
-            })
-    }
-    return hutsPromise
-}
-
-export const getHutByName = async (name: string): Promise<Hut | null> => {
-    const huts = await getHuts()
-    return huts.find(h => h.name === name) ?? null
-}
 
 const getHutsGeoJson = async () => {
     const huts = await getHuts()
@@ -71,7 +16,7 @@ const getHutsGeoJson = async () => {
         features: huts.map(h => {
             const geometry = {
                 type: 'Point' as const,
-                coordinates: [parseFloat(h.lon as any), parseFloat(h.lat as any)]
+                coordinates: [h.lon, h.lat]
             }
             return {
                 type: 'Feature' as const,

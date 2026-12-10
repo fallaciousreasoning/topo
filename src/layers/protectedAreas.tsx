@@ -4,12 +4,9 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
-import { useLayerHandler } from "../hooks/useLayerClickHandler";
-import { useRouteUpdater } from "../routing/router";
-import { useMap } from "../map/Map";
-import { locationPage } from "../routing/routes";
+import { loadNamedFeatures } from "../data/namedFeatures";
+import { useNamedFeatureClicks } from "../hooks/useNamedFeatureClicks";
 
-const PROTECTED_AREAS_URL = '/data/protectedAreas.json'
 
 // This dataset is dense (5000+ named reserves, parks and historic sites) - held
 // back further than the other new overlays so it doesn't overwhelm the view.
@@ -20,15 +17,6 @@ const POLYGON_SIZE_STOPS: [number, number][] = [
     [5, 12],
     [15, 11],
 ]
-
-let protectedAreasPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getProtectedAreas = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!protectedAreasPromise) {
-        protectedAreasPromise = fetch(PROTECTED_AREAS_URL).then(r => r.json())
-    }
-    return protectedAreasPromise
-}
 
 const textPaint = {
     'text-color': '#2d6a2d',
@@ -48,50 +36,12 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getProtectedAreas, [])
-        const updateRoute = useRouteUpdater()
-        const { map } = useMap()
+        const { result: data } = usePromise(() => loadNamedFeatures('protectedAreas'), [])
 
-        useLayerHandler('click', 'protected-areas-fill-polygon', e => {
-            const feature = e.features?.[0]
-            const name = feature?.properties?.name
-            if (!name) return
-            updateRoute({
-                page: locationPage(e.lngLat.lat, e.lngLat.lng, name)
-            })
-        })
-        useLayerHandler('mouseenter', 'protected-areas-fill-polygon', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'protected-areas-fill-polygon', () => {
-            map.getCanvas().style.cursor = ''
-        })
-
-        // Not every protected area has OSM polygon geometry backing it (some are
-        // gazetteer-only, rendered as a plain point) - those never hit the
-        // fill-polygon layer above, so they need their own click handling.
-        const handlePointClick = (e: any) => {
-            const feature = e.features?.[0]
-            const name = feature?.properties?.name
-            if (!name || feature.geometry.type !== 'Point') return
-            const [lng, lat] = feature.geometry.coordinates
-            updateRoute({
-                page: locationPage(lat, lng, name)
-            })
-        }
-        useLayerHandler('click', 'protected-areas-label-point', handlePointClick)
-        useLayerHandler('click', 'protected-areas-label-point-icon', handlePointClick)
-        useLayerHandler('mouseenter', 'protected-areas-label-point', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'protected-areas-label-point', () => {
-            map.getCanvas().style.cursor = ''
-        })
-        useLayerHandler('mouseenter', 'protected-areas-label-point-icon', () => {
-            map.getCanvas().style.cursor = 'pointer'
-        })
-        useLayerHandler('mouseleave', 'protected-areas-label-point-icon', () => {
-            map.getCanvas().style.cursor = ''
+        // Gazetteer-only features have no polygon to click, so they're drawn as (clickable) points.
+        useNamedFeatureClicks({
+            areas: ['protected-areas-fill-polygon'],
+            points: ['protected-areas-label-point', 'protected-areas-label-point-icon'],
         })
 
         if (!data) return null
@@ -101,7 +51,7 @@ export default {
             data,
         }}>
             {/* Kept invisible (rather than removed) so a reserve/park stays
-                clickable (see the useLayerHandler above) and single-clicking
+                clickable (see useNamedFeatureClicks above) and single-clicking
                 one still opens its location page - the fill itself is
                 redundant permanent clutter, since the base map already shows
                 these areas and a selected one's shape is drawn (in red) via

@@ -3,23 +3,14 @@ import type { OverlayDefinition } from "./config";
 import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
+import { loadNamedFeatures } from "../data/namedFeatures";
 
-const GEOLOGICAL_FEATURES_URL = '/data/geologicalFeatures.json'
 
 const GEOLOGICAL_FEATURES_MINZOOM = 9
 
 // Only types with a matching LINZ Topo50 sprite icon get one - volcano/crater
 // have no equivalent symbol in the sprite, so they stay text-only.
 const ICON_POINT_TYPES: [string, ...string[]] = ['cave', 'cave_entrance']
-
-let geologicalFeaturesPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getGeologicalFeatures = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!geologicalFeaturesPromise) {
-        geologicalFeaturesPromise = fetch(GEOLOGICAL_FEATURES_URL).then(r => r.json())
-    }
-    return geologicalFeaturesPromise
-}
 
 const textPaint = {
     'text-color': '#7a3d1c',
@@ -34,7 +25,7 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getGeologicalFeatures, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('geologicalFeatures'), [])
 
         if (!data) return null
 

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { findPlace } from '../search/nearest';
+import { findPlace } from '../search/places';
 import { useRouteUpdater } from '../routing/router';
 import round from '../utils/round';
 import { getElevation } from '../layers/contours';

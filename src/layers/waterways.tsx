@@ -5,8 +5,8 @@ import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { useHideBaseMapLayers } from "../hooks/useHideBaseMapLayers";
 import { sizeBasedVisibility, realWorldPixels } from "./labelSizing";
+import { loadNamedFeatures } from "../data/namedFeatures";
 
-const WATERWAYS_URL = '/data/waterways.json'
 
 // LINZ's base map labels named rivers (e.g. "Omeoroa River") itself, straight
 // off the water_lines source-layer - hidden while this overlay is on so a
@@ -25,15 +25,6 @@ const WATERWAY_SIZE_STOPS: [number, number][] = [
     [25, 9],
     [100, 7],
 ]
-
-let waterwaysPromise: Promise<GeoJSON.FeatureCollection> | null = null
-
-const getWaterways = (): Promise<GeoJSON.FeatureCollection> => {
-    if (!waterwaysPromise) {
-        waterwaysPromise = fetch(WATERWAYS_URL).then(r => r.json())
-    }
-    return waterwaysPromise
-}
 
 // Shared layout/paint for every zoom-banded label layer below - only minzoom,
 // maxzoom and text-size actually differ between bands.
@@ -81,7 +72,7 @@ export default {
     type: 'overlay',
     cacheable: false,
     source: () => {
-        const { result: data } = usePromise(getWaterways, [])
+        const { result: data } = usePromise(() => loadNamedFeatures('waterways'), [])
         useHideBaseMapLayers(LINZ_RIVER_NAME_LAYERS)
 
         if (!data) return null

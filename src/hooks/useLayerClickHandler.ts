@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { useMap } from "../map/Map"
 import { Map, MapGeoJSONFeature, MapLayerMouseEvent, MapMouseEvent } from "maplibre-gl"
 
@@ -75,22 +75,36 @@ const featureSize = (feature: MapGeoJSONFeature) => {
 const compareSize = (a: MapGeoJSONFeature, b: MapGeoJSONFeature) =>
     geometryRank(a) - geometryRank(b) || featureSize(a) - featureSize(b)
 
-export const useLayerHandler = (event: string, layer: string, handler: Handler) => {
+/** Calls `handler` for `event` on one or more layers (see above for how clicks pick a layer). */
+export const useLayerHandler = (event: string, layers: string | string[], handler: Handler) => {
     const { map } = useMap()
+    const layerIds = typeof layers === 'string' ? [layers] : layers
+    const key = layerIds.join('\n')
 
     useEffect(() => {
         if (event === 'click') {
             const registry = getClickRegistry(map)
-            if (!registry.has(layer)) registry.set(layer, new Set())
-            registry.get(layer)!.add(handler)
+            for (const layer of layerIds) {
+                if (!registry.has(layer)) registry.set(layer, new Set())
+                registry.get(layer)!.add(handler)
+            }
             return () => {
-                registry.get(layer)?.delete(handler)
+                for (const layer of layerIds) registry.get(layer)?.delete(handler)
             }
         }
 
-        map.on(event as any, layer, handler);
+        for (const layer of layerIds) map.on(event as any, layer, handler)
         return () => {
-            map.off(event as any, layer, handler)
+            for (const layer of layerIds) map.off(event as any, layer, handler)
         }
-    }, [event, layer, handler])
+    }, [event, key, handler])
+}
+
+/** Shows a pointer cursor while hovering any of `layers`, to show they're clickable. */
+export const usePointerCursor = (layers: string | string[]) => {
+    const { map } = useMap()
+    const enter = useCallback(() => { map.getCanvas().style.cursor = 'pointer' }, [map])
+    const leave = useCallback(() => { map.getCanvas().style.cursor = '' }, [map])
+    useLayerHandler('mouseenter', layers, enter)
+    useLayerHandler('mouseleave', layers, leave)
 }
