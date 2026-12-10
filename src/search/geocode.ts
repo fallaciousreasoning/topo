@@ -4,6 +4,7 @@ import db from '../caches/indexeddb';
 import { matchRank, matchesAll, queryParts } from './textMatch';
 import { buildFullCoordinates } from '../tracks/trackUtils';
 import { getLineMidpoint } from '../utils/distance';
+import { coordsBbox } from '../utils/bbox';
 import { descriptionText } from '../utils/description';
 
 const searchNzPlaces = async (query: string, maxResults = 100): Promise<Place[]> => {
@@ -71,15 +72,7 @@ const searchTracks = async (query: string, maxResults = 100): Promise<Place[]> =
 
         const coords = buildFullCoordinates(track)
         if (!coords.length) continue
-        // A plain loop rather than Math.min(...coords): a long imported GPX track can have
-        // enough points to blow the argument limit of a spread call.
-        let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity]
-        for (const [x, y] of coords) {
-            if (x < west) west = x
-            if (x > east) east = x
-            if (y < south) south = y
-            if (y > north) north = y
-        }
+        const [west, south, east, north] = coordsBbox(coords)!
         const [lon, lat] = getLineMidpoint(coords)
 
         results.push({

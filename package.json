@@ -7,7 +7,7 @@
     "build": "npm run build:tailwind && vite build && npm run build:seo",
     "dev": "vite",
     "start": "sirv public",
-    "test": "tsx --test src/sync/codec.test.ts src/sync/clock.test.ts src/sync/migration.test.ts",
+    "test": "tsx --test $(find src -name '*.test.ts' ! -name '*.e2e.test.ts')",
     "test:sync": "tsx --test src/sync/sync.e2e.test.ts",
     "build:seo": "tsx scripts/build-seo.ts",
     "dev:vercel": "tsx scripts/build-seo.ts --dev && npx vercel dev"
@@ -40,7 +40,6 @@
     "isomorphic-fetch": "3.0.0",
     "maplibre-contour": "github:fallaciousreasoning/maplibre-contour",
     "maplibre-gl": "^6.21.0",
-    "ol": "9.1.0",
     "pbf": "^4.0.1",
     "proj4": "2.9.2",
     "react": "^19.0.0",

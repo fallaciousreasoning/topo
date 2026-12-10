@@ -3,7 +3,8 @@ import { cacherPromise } from '../caches/cachingProtocol'
 import { NZ_REGIONS } from './regions'
 import { getBundleUrl, getBundleTileExt } from './download'
 import { downloadBundleViaWorker } from '../caches/tileWorkerProtocol'
-import { downloadViewportTiles, polygonBbox, bboxesOverlap } from './viewport'
+import { downloadViewportTiles } from './viewport'
+import { polygonBbox, bboxesOverlap } from '../utils/bbox'
 
 const PROGRESS_WRITE_INTERVAL_MS = 200
 

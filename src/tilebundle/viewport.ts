@@ -6,6 +6,7 @@ import linzAerial from '../layers/linzAerial'
 import openTopo from '../layers/openTopo'
 import osm from '../layers/osm'
 import { BaseLayerDefinition } from '../layers/config'
+import type { Bbox } from '../utils/bbox'
 
 const rawTileLayers: BaseLayerDefinition[] = [linzVector, linzAerial, openTopo, osm]
 
@@ -37,29 +38,7 @@ function extFromUrl(url: string): string {
     return match[1]
 }
 
-export function polygonBbox(polygon: [number, number][]): [number, number, number, number] {
-    const lngs = polygon.map(p => p[0])
-    const lats = polygon.map(p => p[1])
-    return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)]
-}
-
-/** True if bbox A fully contains bbox B */
-export function bboxContains(
-    [aW, aS, aE, aN]: [number, number, number, number],
-    [bW, bS, bE, bN]: [number, number, number, number],
-) {
-    return aW <= bW && aE >= bE && aS <= bS && aN >= bN
-}
-
-/** True if two bboxes overlap at all (not just one fully containing the other). */
-export function bboxesOverlap(
-    [aW, aS, aE, aN]: [number, number, number, number],
-    [bW, bS, bE, bN]: [number, number, number, number],
-) {
-    return aW < bE && aE > bW && aS < bN && aN > bS
-}
-
-function tileRange([west, south, east, north]: [number, number, number, number], z: number) {
+function tileRange([west, south, east, north]: Bbox, z: number) {
     return {
         xMin: tileX(west, z),
         xMax: tileX(east, z),
@@ -69,7 +48,7 @@ function tileRange([west, south, east, north]: [number, number, number, number],
 }
 
 /** Number of tiles covering `bbox` across all zooms from `minZoom` to `maxZoom` inclusive. */
-export function estimateTileCount(bbox: [number, number, number, number], minZoom: number, maxZoom: number): number {
+export function estimateTileCount(bbox: Bbox, minZoom: number, maxZoom: number): number {
     let count = 0
     for (let z = minZoom; z <= maxZoom; z++) {
         const { xMin, xMax, yMin, yMax } = tileRange(bbox, z)
@@ -122,7 +101,7 @@ async function runPool<T>(items: T[], worker: (item: T) => Promise<void>) {
  */
 export async function downloadViewportTiles(
     baseLayerId: string,
-    bbox: [number, number, number, number],
+    bbox: Bbox,
     minZoom: number,
     maxZoom: number,
     onProgress: (progress: number, bytesDownloaded: number) => void,

@@ -1,6 +1,7 @@
 import { getHuts } from "../layers/huts";
 import { getMountains } from "../layers/mountains";
 import { getDistance, getLineMidpoint } from "../utils/distance";
+import { geometryBbox } from "../utils/bbox";
 
 const placesUrl = 'https://search.topos.nz/data/min_excluded_places.json'
 
@@ -22,20 +23,6 @@ export interface Place {
     /** Route page to open on selection instead of a plain location page - set for the
      * user's own tracks (`track/<id>`). */
     page?: string,
-}
-
-/** Bounding box of any GeoJSON geometry - a degenerate (zero-area) box for a Point. */
-const bboxOf = (geometry: GeoJSON.Geometry): [number, number, number, number] => {
-    const coords: [number, number][] =
-        geometry.type === 'Point' ? [geometry.coordinates as [number, number]] :
-        geometry.type === 'LineString' ? geometry.coordinates as [number, number][] :
-        geometry.type === 'Polygon' ? (geometry.coordinates as [number, number][][])[0] :
-        geometry.type === 'MultiPolygon' ? (geometry.coordinates as [number, number][][][]).flat(2) :
-        []
-
-    const lons = coords.map(c => c[0])
-    const lats = coords.map(c => c[1])
-    return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)]
 }
 
 /** Whether a place's bbox is a real extent (line/polygon), not just a
@@ -116,7 +103,7 @@ const placesFromGeoJson = (url: string, filter: (f: GeoJSON.Feature) => boolean 
     return data.features
         .filter(f => f.properties?.name && filter(f))
         .map(f => {
-            const [west, south, east, north] = bboxOf(f.geometry)
+            const [west, south, east, north] = geometryBbox(f.geometry) ?? [0, 0, 0, 0]
             // A bbox centre can land well off a bent/hooked line (a ridge
             // doubling back on itself, say) - use the point actually halfway
             // along the line's length instead, so the pin sits on the line.

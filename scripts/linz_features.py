@@ -16,8 +16,7 @@ import os
 
 import requests
 
-# Same LDS key already used client-side for point-elevation lookups, see
-# src/search/height.ts - LINZ API keys aren't treated as secrets in this repo
+# LINZ Data Service key - LINZ API keys aren't treated as secrets in this repo
 # (LINZ_BASEMAPS_KEY in src/layers/config.ts is shipped in the client bundle
 # the same way).
 LDS_KEY = 'fcac9d10d1c84527bd2a1ca2a35681d8'

@@ -14,6 +14,7 @@ import { SyncHttpError } from "./api";
 import type { Peeked } from "./engine";
 import type { ShareLink } from "./links";
 import { syncEngine } from "./index";
+import { coordsBbox } from "../utils/bbox";
 
 export type PreviewState =
   | { status: "loading"; link: ShareLink; token: number }
@@ -104,12 +105,7 @@ function previewGeoJSON(data: Peeked | undefined): GeoJSON.FeatureCollection {
 
 export function previewBounds(data: Peeked): LngLatBoundsLike | null {
   const coords = [...data.tracks.flatMap((t) => buildFullCoordinates(t)), ...data.points.map((p) => p.coordinates)];
-  if (coords.length === 0) return null;
-  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [lng, lat] of coords) {
-    w = Math.min(w, lng); e = Math.max(e, lng); s = Math.min(s, lat); n = Math.max(n, lat);
-  }
-  return [w, s, e, n];
+  return coordsBbox(coords);
 }
 
 /** Zooms the map to the preview. A single point gets a sensible zoom rather than a max zoom-in. */
