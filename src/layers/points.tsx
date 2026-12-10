@@ -8,6 +8,7 @@ import { useLayerHandler } from "../hooks/useLayerClickHandler";
 import { useRouteUpdater, useParams } from "../routing/router";
 import { useMap } from "../map/Map";
 import { isRecentLongPress } from "../controls/LongPressLookup";
+import { useIsItemVisible } from "../sync/tagVisibility";
 import mountains from "./mountains";
 
 export default {
@@ -23,6 +24,7 @@ export default {
       (useLiveQuery(() => db.getTags(), []) ?? []).filter((t) => t.name === "mountain").map((t) => t.id),
     );
     const updateRoute = useRouteUpdater();
+    const isVisible = useIsItemVisible();
     const { map } = useMap();
     const params = useParams();
 
@@ -36,6 +38,8 @@ export default {
     const pinnedLon = locationMatch ? parseFloat(locationMatch[2]) : null;
 
     const points = allPoints.filter((p) => {
+      if (!isVisible(p.tags)) return false;
+
       // Filter out mountain points if mountains layer is active
       if (mountainsLayerActive && p.tags.some((t) => mountainTagIds.has(t))) {
         return false;

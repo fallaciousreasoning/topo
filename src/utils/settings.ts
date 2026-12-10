@@ -22,6 +22,8 @@ interface Settings {
      * restores the incoming one's, so switching base layers back and forth
      * doesn't lose what you had showing on each. */
     overlaysByBasemap: Record<string, string[]>
+    /** Tag ids hidden on the map on this device (see src/sync/tagVisibility.ts). */
+    hiddenTags: string[]
 }
 
 const defaultSettings: Settings = {
@@ -30,6 +32,7 @@ const defaultSettings: Settings = {
     statusBarMode: 'always',
     layerSettings: {},
     overlaysByBasemap: {},
+    hiddenTags: [],
 }
 
 let cachedValue: Settings | undefined

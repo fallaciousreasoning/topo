@@ -37,6 +37,7 @@ import PointSection from "./sections/PointSection";
 import DownloadsSection from "./sections/DownloadsSection";
 import AboutSection from "./sections/AboutSection";
 import TagsSection from "./sections/TagsSection";
+import TagListSection from "./sections/TagListSection";
 import TagSection from "./sections/TagSection";
 import JoinSection from "./sections/JoinSection";
 import PreviewSection from "./sections/PreviewSection";
@@ -178,6 +179,7 @@ export default function TopoMap() {
         <LocationSection />
         <DownloadsSection />
         <TagsSection />
+        <TagListSection />
         <TagSection />
         <JoinSection />
         <PreviewSection />

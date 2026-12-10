@@ -8,6 +8,7 @@ import { useMap } from '../map/Map'
 import { useLayerHandler } from '../hooks/useLayerClickHandler'
 import Source from '../map/Source'
 import Layer from '../map/Layer'
+import { useIsItemVisible } from '../sync/tagVisibility'
 import { OverlayDefinition } from './config'
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -17,11 +18,12 @@ function TracksLayer() {
   const { editingFeature } = useParams()
   const updateRoute = useRouteUpdater()
   const tracks = useLiveQuery(() => db.getTracks(), []) ?? []
+  const isVisible = useIsItemVisible()
 
   const geojson = React.useMemo(() => {
     if (editingFeature) return EMPTY
     const features = tracks
-      .filter(t => t.coordinates.length >= 2)
+      .filter(t => t.coordinates.length >= 2 && isVisible(t.tags))
       .map(t => ({
         type: 'Feature' as const,
         geometry: {
@@ -31,7 +33,7 @@ function TracksLayer() {
         properties: { id: t.id, name: t.name ?? `Track ${t.id}`, color: t.color ?? '#3b82f6' },
       }))
     return { type: 'FeatureCollection' as const, features }
-  }, [tracks, editingFeature])
+  }, [tracks, editingFeature, isVisible])
 
   React.useEffect(() => {
     const source = map.getSource('user-tracks') as GeoJSONSource | undefined

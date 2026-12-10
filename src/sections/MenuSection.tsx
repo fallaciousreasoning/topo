@@ -43,6 +43,7 @@ export default function MenuSection() {
         <MenuEntry text="Routes" page="routes" />
         <MenuEntry text="Tracks" page="tracks" />
         <MenuEntry text="Points" page="points" />
+        <MenuEntry text="Tags" page="tag-list" />
         <MenuEntry text="Sync & Sharing" page="tags" />
         <MenuEntry text="Downloads" page="downloads" />
         <MenuEntry text="Settings" page="settings" />
