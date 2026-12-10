@@ -1,5 +1,10 @@
 # Updating Data
 
+The named-feature datasets here (ridges, glaciers, landforms, ...) are listed in
+`src/data/namedFeatures.ts`, which says which of them are searchable; each is drawn by its own
+layer in `src/layers`. To add one: add it to that list, add a layer for it to `placeNames.tsx`, and
+`npm test` checks the file exists and has named features.
+
 ## `huts.json`
 
     python scripts/update_huts.py
@@ -123,7 +128,7 @@ simple ways, reduced to a Point at the relation's bounding-box centre, same as `
     python scripts/update_peaks.py
 
 Gazetteer `peak` entries not already covered by the curated nz-mountains/climbnz dataset
-`src/layers/mountains.tsx` fetches live (climbnz only documents peaks notable enough to have
+`src/data/mountains.ts` fetches live (climbnz only documents peaks notable enough to have
 climbing route info - ~1700 of the gazetteer's ~7300 named peaks). No Overpass lookup - a peak is
 already exactly a point at the gazetteer's own resolution, so there's no line/polygon upgrade to
 be had the way there is for the OSM-backed datasets above. `mountains.tsx` merges this file's

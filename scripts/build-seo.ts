@@ -20,8 +20,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import type { Hut } from '../src/layers/huts'
-import type { Mountain } from '../src/layers/mountains'
+import type { Hut } from '../src/data/huts'
+import type { Mountain } from '../src/data/mountains'
 import { DetailShard, Detail, HutDetail, IndexRow, LOCALITY_TYPES, MountainDetail, PlaceDetail } from '../src/seo/records'
 import { hutbaggerSlug, hutId, PlaceKind, placePath, placeUrl, SHARD_COUNTS, shardOf } from '../src/seo/urls'
 
