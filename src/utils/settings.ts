@@ -5,6 +5,7 @@ import linzVector from "../layers/linzVector"
 import topoRaster from "../layers/topoRaster"
 import osm from "../layers/osm"
 import openTopo from "../layers/openTopo"
+import marine from "../layers/marine"
 
 const SETTINGS_LOCAL_STORAGE_KEY = 'topos-settings'
 
@@ -24,15 +25,18 @@ interface Settings {
     overlaysByBasemap: Record<string, string[]>
     /** Tag ids hidden on the map on this device (see src/sync/tagVisibility.ts). */
     hiddenTags: string[]
+    /** Shows layers/features marked `experimental` (e.g. the marine charts base map). */
+    experimentalFeatures: boolean
 }
 
 const defaultSettings: Settings = {
-    cacheLayers: [linzAerial.id, linzVector.id, topoRaster.id, osm.id, openTopo.id, demOverlaySource.id],
+    cacheLayers: [linzAerial.id, linzVector.id, topoRaster.id, osm.id, openTopo.id, demOverlaySource.id, marine.id],
     cursorMode: 'automatic',
     statusBarMode: 'always',
     layerSettings: {},
     overlaysByBasemap: {},
     hiddenTags: [],
+    experimentalFeatures: false,
 }
 
 let cachedValue: Settings | undefined
@@ -123,4 +127,10 @@ export const rememberOverlaysForBasemap = (basemapId: string, overlayIds: string
     updateSettings({
         overlaysByBasemap: { ...current, [basemapId]: overlayIds },
     })
+}
+
+/** Filters out `experimental` layers unless Experimental Features is turned on. */
+export const useAvailableLayers = <T extends object>(layers: T[]): T[] => {
+    const experimental = useSetting('experimentalFeatures')
+    return experimental ? layers : layers.filter(l => !(l as { experimental?: boolean }).experimental)
 }

@@ -3,7 +3,7 @@ import Control from './Control'
 import { baseLayers, overlays, defaultOverlaysForBasemap, PER_BASEMAP_OVERLAY_IDS } from '../layers/layerDefinition'
 import { useParams, useRouteUpdater } from '../routing/router'
 import { useMap } from '../map/Map'
-import { getRememberedOverlays, rememberOverlaysForBasemap } from '../utils/settings'
+import { getRememberedOverlays, rememberOverlaysForBasemap, useAvailableLayers } from '../utils/settings'
 import OpacityDialog, { getOpacity } from './OpacityDialog'
 
 export default function LayersControl() {
@@ -11,6 +11,7 @@ export default function LayersControl() {
     const updateParams = useRouteUpdater()
     const menuRef = React.useRef<HTMLDivElement>(null)
     const { map } = useMap()
+    const availableBaseLayers = useAvailableLayers(baseLayers)
 
     const [open, setOpen] = React.useState(false)
     const [opacityDialog, setOpacityDialog] = React.useState<{ layerId: string, layerName: string, defaultOpacity: number } | null>(null)
@@ -119,7 +120,7 @@ export default function LayersControl() {
                 <div>
                     <h4 className='text-foreground font-bold'>Base Maps</h4>
                     <ul>
-                        {baseLayers.map(m => <li key={m.id}>
+                        {availableBaseLayers.map(m => <li key={m.id}>
                             <label className='flex items-center gap-1'>
                                 <input type="radio" value={m.id} checked={routeParams.basemap === m.id} onChange={() => selectBasemap(m.id)} />
                                 {m.name}

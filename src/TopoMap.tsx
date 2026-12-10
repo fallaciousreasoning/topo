@@ -14,7 +14,7 @@ import Layer from "./map/Layer";
 import Map, { useMap } from "./map/Map";
 import Source from "./map/Source";
 import { useParams } from "./routing/router";
-import { addListener, getLayerSetting, removeListener } from "./utils/settings";
+import { addListener, getLayerSetting, removeListener, useAvailableLayers } from "./utils/settings";
 import { RasterTileSource } from "maplibre-gl";
 import MenuSection from "./sections/MenuSection";
 import MountainsSection from "./sections/MountainsSection";
@@ -89,8 +89,9 @@ let lastbaseMap: BaseLayerDefinition | null;
 function Layers() {
   const routeParams = useParams();
   const { map } = useMap();
+  const availableBaseLayers = useAvailableLayers(baseLayers);
   const basemap =
-    baseLayers.find((r) => r.id === routeParams.basemap) ?? linzVector;
+    availableBaseLayers.find((r) => r.id === routeParams.basemap) ?? linzVector;
   const layers = React.useMemo(() => {
     // Make sure we sort the base map as the bottom layer (under everything else)
     const beforeId = map.getLayersOrder()[lastbaseMap?.layers.length ?? 0];

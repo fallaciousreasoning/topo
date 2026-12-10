@@ -21,6 +21,8 @@ export type LayerShared = {
     name: string,
     description: string,
     cacheable: boolean,
+    /** Only shown when Settings > Experimental Features is turned on (see useLayerVisible). */
+    experimental?: boolean,
     settings?: Record<string, LayerSettingDescriptor>
 }
 

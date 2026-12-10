@@ -4,7 +4,7 @@ import Checkbox from "../components/Checkbox";
 import { friendlyBytes } from "../utils/bytes";
 import { baseLayers, overlays } from "../layers/layerDefinition";
 import Card from "../components/Card";
-import { updateLayerSetting, updateSettings, useLayerSetting, useSetting, type CursorMode, type StatusBarMode } from "../utils/settings";
+import { updateLayerSetting, updateSettings, useAvailableLayers, useLayerSetting, useSetting, type CursorMode, type StatusBarMode } from "../utils/settings";
 import { useParams, useRouteUpdater } from "../routing/router";
 import { usePromise } from "../hooks/usePromise";
 import { cacherPromise } from "../caches/cachingProtocol";
@@ -49,10 +49,16 @@ const cacheableLayers: LayerShared[] = [
     ...overlays,
 ].filter(c => c.cacheable)
 
+const experimentalCacheableIds = cacheableLayers
+    .filter(l => (l as { experimental?: boolean }).experimental)
+    .map(l => l.id)
+
 export default function SettingsSection() {
     const cacheLayers = useSetting('cacheLayers')
     const cursorMode = useSetting('cursorMode')
     const statusBarMode = useSetting('statusBarMode')
+    const experimentalFeatures = useSetting('experimentalFeatures')
+    const visibleCacheableLayers = useAvailableLayers(cacheableLayers)
     const routeParams = useParams()
     const updateRoute = useRouteUpdater()
     const { result: sizes, loading: sizesLoading } = usePromise(() => cacherPromise.then(c => c.default.getLayerSizes()), [])
@@ -188,7 +194,7 @@ export default function SettingsSection() {
 
             <h4 className="mt-4 font-semibold text-base">Layers</h4>
             <div className="flex flex-col gap-2 my-1">
-                {cacheableLayers.map(layer => <Card key={layer.id}>
+                {visibleCacheableLayers.map(layer => <Card key={layer.id}>
                     <h5 className="font-semibold">{layer.name}</h5>
                     <div className="text-gray-500 italic">{layer.description}</div>
                     {layer.settings && Object.entries(layer.settings).map(([key, descriptor]) => (
@@ -222,6 +228,19 @@ export default function SettingsSection() {
                     </Button>}
                 </Card>)}
             </div>
+
+            <h4 className="mt-4 font-semibold text-base">Experimental Features</h4>
+            <Card>
+                <div className="text-gray-500 italic mb-2">Unfinished features that may change, break or be removed</div>
+                <Checkbox checked={experimentalFeatures} onChange={checked => updateSettings(checked
+                    // Experimental layers default to caching viewed tiles - but anyone who's changed a
+                    // setting before has their own saved cacheLayers, which won't pick up the new
+                    // default, so add them when experimental features are switched on.
+                    ? { experimentalFeatures: true, cacheLayers: [...new Set([...cacheLayers, ...experimentalCacheableIds])] }
+                    : { experimentalFeatures: false })}>
+                    Enable experimental features
+                </Checkbox>
+            </Card>
         </div>
     </Section>
 }
