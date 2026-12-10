@@ -9,6 +9,8 @@ import { useRouteUpdater } from "../routing/router";
 import { ShareLink, parseShareLink } from "./links";
 import { openPreview } from "./preview";
 import { tagPage } from "../routing/routes";
+import { copyText } from "../utils/share";
+import { SmallButton } from "../components/Button";
 
 export const tagName = (t: Tag | undefined) => t?.name?.trim() || "Untitled";
 
@@ -155,13 +157,9 @@ export function LinkActions({ url, title, qrLabel }: { url: string; title: strin
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt("Copy this link:", url);
-    }
+    if (!(await copyText(url))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -177,26 +175,6 @@ export function LinkActions({ url, title, qrLabel }: { url: string; title: strin
       </div>
       {showQr && <QrCode value={url} label={qrLabel} />}
     </div>
-  );
-}
-
-export function SmallButton(
-  props: React.PropsWithChildren<{ onClick: () => void; variant?: "primary" | "plain" | "danger"; disabled?: boolean }>,
-) {
-  const variant = props.variant ?? "primary";
-  const styles = {
-    primary: "bg-purple-600 hover:bg-purple-700 text-white",
-    plain: "bg-white hover:bg-gray-50 text-gray-800 border border-gray-300",
-    danger: "bg-white hover:bg-red-50 text-red-700 border border-red-300",
-  }[variant];
-  return (
-    <button
-      className={`${styles} transition px-2 py-1 rounded-md text-sm disabled:opacity-50`}
-      onClick={props.onClick}
-      disabled={props.disabled}
-    >
-      {props.children}
-    </button>
   );
 }
 

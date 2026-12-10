@@ -8,6 +8,7 @@ import { cacherPromise } from '../caches/cachingProtocol'
 import { NZ_REGIONS, Region } from '../tilebundle/regions'
 import { ISLAND_BUNDLE_SIZES } from '../tilebundle/download'
 import { polygonBbox, bboxContains } from '../utils/bbox'
+import { RemoveButton } from '../components/Button'
 import { runDownload, cancelDownload, removeDownload } from '../tilebundle/resume'
 import { baseLayers } from '../layers/layerDefinition'
 import { friendlyBytes } from '../utils/bytes'
@@ -86,13 +87,7 @@ function RegionRow({ region, layerId, record, offerQuality }: RegionRowProps) {
                         {Math.round(displayProgress * 100)}% · {friendlyBytes(record?.bytesDownloaded ?? 0)}
                         {totalBytes != null ? ` / ${friendlyBytes(totalBytes)}` : ''}
                     </span>
-                    <button
-                        className="text-xs text-gray-400 hover:text-red-500 transition"
-                        onClick={() => cancelDownload(record!)}
-                        title="Cancel download"
-                    >
-                        ✕
-                    </button>
+                    <RemoveButton onClick={() => cancelDownload(record!)} title="Cancel download" />
                 </div>
             ) : isComplete ? (
                 <div className="flex items-center gap-2">
@@ -104,13 +99,7 @@ function RegionRow({ region, layerId, record, offerQuality }: RegionRowProps) {
                             HD{bundleSize ? ` (${friendlyBytes(bundleSize.hd)})` : ''}
                         </Button>
                     )}
-                    <button
-                        className="text-xs text-gray-400 hover:text-red-500 transition"
-                        onClick={handleDelete}
-                        title="Remove download record"
-                    >
-                        ✕
-                    </button>
+                    <RemoveButton onClick={handleDelete} title="Remove download record" />
                 </div>
             ) : offerQuality ? (
                 <div className="flex items-center gap-1">
@@ -122,25 +111,13 @@ function RegionRow({ region, layerId, record, offerQuality }: RegionRowProps) {
                         SD{bundleSize ? ` (${friendlyBytes(bundleSize.sd)})` : ''}
                     </Button>
                     {isError && (
-                        <button
-                            className="text-xs text-gray-400 hover:text-red-500 transition"
-                            onClick={handleDelete}
-                            title="Remove download record"
-                        >
-                            ✕
-                        </button>
+                        <RemoveButton onClick={handleDelete} title="Remove download record" />
                     )}
                 </div>
             ) : isError ? (
                 <div className="flex items-center gap-1">
                     <Button onClick={() => handleDownload(region.maxZoom)} title={record?.error}>Retry</Button>
-                    <button
-                        className="text-xs text-gray-400 hover:text-red-500 transition"
-                        onClick={handleDelete}
-                        title="Remove download record"
-                    >
-                        ✕
-                    </button>
+                    <RemoveButton onClick={handleDelete} title="Remove download record" />
                 </div>
             ) : (
                 <Button onClick={() => handleDownload(region.maxZoom)}>Download</Button>
@@ -194,37 +171,19 @@ function CustomAreaRow({ download }: { download: Download }) {
                     <span className="text-xs text-gray-500 whitespace-nowrap">
                         {Math.round(download.progress * 100)}% · {friendlyBytes(download.bytesDownloaded ?? 0)}
                     </span>
-                    <button
-                        className="text-xs text-gray-400 hover:text-red-500 transition"
-                        onClick={() => cancelDownload(download)}
-                        title="Cancel download"
-                    >
-                        ✕
-                    </button>
+                    <RemoveButton onClick={() => cancelDownload(download)} title="Cancel download" />
                 </div>
             ) : isComplete ? (
                 <div className="flex items-center gap-2">
                     <span className="text-xs text-green-600 font-medium">
                         Downloaded{sizeBytes != null ? ` · ${friendlyBytes(sizeBytes)}` : ''}
                     </span>
-                    <button
-                        className="text-xs text-gray-400 hover:text-red-500 transition"
-                        onClick={handleDelete}
-                        title="Remove download record"
-                    >
-                        ✕
-                    </button>
+                    <RemoveButton onClick={handleDelete} title="Remove download record" />
                 </div>
             ) : isError ? (
                 <div className="flex items-center gap-1">
                     <Button onClick={handleRetry} title={download.error}>Retry</Button>
-                    <button
-                        className="text-xs text-gray-400 hover:text-red-500 transition"
-                        onClick={handleDelete}
-                        title="Remove download record"
-                    >
-                        ✕
-                    </button>
+                    <RemoveButton onClick={handleDelete} title="Remove download record" />
                 </div>
             ) : null}
         </div>

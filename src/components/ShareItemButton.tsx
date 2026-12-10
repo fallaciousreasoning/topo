@@ -4,27 +4,7 @@ import { itemStore } from "../caches/indexeddb";
 import type { ItemKind } from "../caches/schema";
 import { syncEngine } from "../sync";
 import { shareUrl } from "../sync/links";
-
-/**
- * Copies text that's still being worked out. Browsers only allow clipboard writes right after a
- * click, so the write starts immediately with a ClipboardItem that waits for the text; where that
- * isn't supported it falls back to writeText once the text is ready.
- */
-async function copyWhenReady(text: Promise<string>): Promise<boolean> {
-  if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-    try {
-      const blob = text.then((t) => new Blob([t], { type: "text/plain" }));
-      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
-      return true;
-    } catch {}
-  }
-  try {
-    await navigator.clipboard.writeText(await text);
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { copyWhenReady } from "../utils/share";
 
 type ShareState = "idle" | "busy" | "copied" | "offline";
 
@@ -49,9 +29,7 @@ export function useShareItem() {
       return shareUrl({ id: tag.id, key: tag.key! }, location.origin);
     })();
     try {
-      const copied = await copyWhenReady(url);
-      const link = await url;
-      if (!copied) window.prompt("Copy this link:", link);
+      await copyWhenReady(url);
       // Upload now so the link works; if offline it goes on the next sync.
       const result = await syncEngine.syncCollection(tagId!);
       setState(result.status === "ok" ? "copied" : "offline");

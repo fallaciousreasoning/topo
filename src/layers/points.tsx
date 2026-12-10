@@ -12,6 +12,7 @@ import { isRecentLongPress } from "../controls/LongPressLookup";
 import { useIsItemVisible } from "../sync/tagVisibility";
 import mountains from "./mountains";
 import { locationPage } from "../routing/routes";
+import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
 
 export default {
   id: "points",
@@ -93,7 +94,7 @@ export default {
           id: point.id,
           name: point.name ?? `Point ${point.id}`,
           description: point.description,
-          color: point.color ?? "#3b82f6",
+          color: point.color ?? DEFAULT_ITEM_COLOR,
         },
       })),
     };

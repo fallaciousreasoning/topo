@@ -10,14 +10,17 @@ import { useOpenPoint } from "../map/useOpenPoint";
 import { deleteSharedTag, syncEngine } from "../sync";
 import { shareUrl } from "../sync/links";
 import { isEditable, isViewOnly } from "../sync/items";
-import { LinkActions, SmallButton, SyncStatus, TagBadge, tagName } from "../sync/ui";
+import { LinkActions, SyncStatus, TagBadge, tagName } from "../sync/ui";
+import { SmallButton } from "../components/Button";
+import { pointName, trackName } from "../tracks/itemDisplay";
+import { ColorDot } from "../components/ItemBadges";
 
 function ItemRow(props: { kind: ItemKind; id: number; name: string; color?: string; canRemove: boolean; tagId: string; coordinates?: [number, number] }) {
   const updateRoute = useRouteUpdater();
   const openPoint = useOpenPoint();
   return (
     <li className="flex items-center gap-2 bg-white rounded shadow px-2 py-1">
-      <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: props.color ?? "#3b82f6" }} />
+      <ColorDot color={props.color} size="sm" />
       <button className="flex-1 text-left truncate" onClick={() => {
         // Points open their map view (which has an edit button); tracks open their page.
         if (props.coordinates) openPoint({ coordinates: props.coordinates, name: props.name });
@@ -238,7 +241,7 @@ export default function TagSection() {
           <h3 className="font-semibold">Tracks ({tracks.length})</h3>
           <ul className="flex flex-col gap-1 mt-1">
             {tracks.map((t) => (
-              <ItemRow key={t.id} kind="track" id={t.id!} name={t.name ?? `Untitled Track ${t.id}`} color={t.color}
+              <ItemRow key={t.id} kind="track" id={t.id!} name={trackName(t)} color={t.color}
                 canRemove={canEdit} tagId={tag.id} />
             ))}
           </ul>
@@ -248,7 +251,7 @@ export default function TagSection() {
           <h3 className="font-semibold">Points ({points.length})</h3>
           <ul className="flex flex-col gap-1 mt-1">
             {points.map((p) => (
-              <ItemRow key={p.id} kind="point" id={p.id!} name={p.name ?? `Untitled Point ${p.id}`} color={p.color}
+              <ItemRow key={p.id} kind="point" id={p.id!} name={pointName(p)} color={p.color}
                 coordinates={p.coordinates}
                 canRemove={canEdit} tagId={tag.id} />
             ))}

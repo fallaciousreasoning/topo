@@ -15,6 +15,7 @@ import type { Peeked } from "./engine";
 import type { ShareLink } from "./links";
 import { syncEngine } from "./index";
 import { coordsBbox } from "../utils/bbox";
+import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
 
 export type PreviewState =
   | { status: "loading"; link: ShareLink; token: number }
@@ -92,12 +93,12 @@ function previewGeoJSON(data: Peeked | undefined): GeoJSON.FeatureCollection {
         .map((t) => ({
           type: "Feature" as const,
           geometry: { type: "LineString" as const, coordinates: buildFullCoordinates(t) },
-          properties: { color: t.color ?? "#3b82f6", name: t.name ?? "" },
+          properties: { color: t.color ?? DEFAULT_ITEM_COLOR, name: t.name ?? "" },
         })),
       ...data.points.map((p) => ({
         type: "Feature" as const,
         geometry: { type: "Point" as const, coordinates: p.coordinates },
-        properties: { color: p.color ?? "#3b82f6", name: p.name ?? "" },
+        properties: { color: p.color ?? DEFAULT_ITEM_COLOR, name: p.name ?? "" },
       })),
     ],
   };

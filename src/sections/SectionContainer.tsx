@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useIsSmallScreen } from "../hooks/useMediaQuery";
 import { useParams, useRouteUpdater } from "../routing/router";
 
 const COLLAPSED_HEIGHT_VH = 20;
@@ -16,7 +17,7 @@ export function useSheet() {
 }
 
 export default function SectionContainer({ children }: { children: React.ReactNode }) {
-  const [isSmallScreen, setIsSmallScreen] = React.useState(false);
+  const isSmallScreen = useIsSmallScreen();
   const [enablePointerEvents, setEnablePointerEvents] = React.useState(false);
   const [isExpanded, setIsExpanded] = React.useState(false);
   const params = useParams();
@@ -25,16 +26,6 @@ export default function SectionContainer({ children }: { children: React.ReactNo
   const contentRef = React.useRef<HTMLDivElement>(null);
   const offScreenSpacerRef = React.useRef<HTMLDivElement>(null);
   const scrollPositionsRef = React.useRef<{ [page: string]: number }>({});
-
-  // Detect small screen (mobile)
-  React.useEffect(() => {
-    const checkScreenSize = () => {
-      setIsSmallScreen(window.innerWidth < 768);
-    };
-    checkScreenSize();
-    window.addEventListener('resize', checkScreenSize);
-    return () => window.removeEventListener('resize', checkScreenSize);
-  }, []);
 
   const hasActivePage = params.page !== null;
   const isSheet = isSmallScreen && hasActivePage;

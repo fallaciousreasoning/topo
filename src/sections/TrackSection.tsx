@@ -9,6 +9,7 @@ import ElevationChart from "../components/ElevationChart";
 import ItemTags from "../components/ItemTags";
 import ShareItemButton from "../components/ShareItemButton";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
+import { DEFAULT_ITEM_COLOR, trackName } from "../tracks/itemDisplay";
 
 export default function TrackSection() {
   const params = useParams();
@@ -43,7 +44,7 @@ export default function TrackSection() {
           <label className="text-sm text-gray-600 block mb-1">Color</label>
           <input
             type="color"
-            value={track.color ?? "#3b82f6"}
+            value={track.color ?? DEFAULT_ITEM_COLOR}
             onChange={e => db.updateTrack({ ...track, color: e.target.value })}
             className="w-full h-12 cursor-pointer"
           />
@@ -54,7 +55,7 @@ export default function TrackSection() {
           <input
             className="w-full border rounded px-2 py-1"
             value={name}
-            placeholder={`Untitled Track ${track.id}`}
+            placeholder={trackName({ id: track.id })}
             onChange={e => setName(e.target.value)}
             onBlur={e => db.updateTrack({ ...track, name: e.target.value })}
           />
@@ -70,7 +71,7 @@ export default function TrackSection() {
         )}
 
         <div className="flex gap-2 flex-wrap">
-          <ShareItemButton kind="track" id={trackId} name={track.name || `Untitled Track ${track.id}`} />
+          <ShareItemButton kind="track" id={trackId} name={trackName(track)} />
           <Button onClick={() => updateRoute({ editingFeature: trackId }, true)}>Edit Track</Button>
           <Button onClick={() => downloadGPX(exportGPX([track], []), `${track.name || `track-${track.id}`}.gpx`)}>Export GPX</Button>
           <Button onClick={handleDelete}>Delete Track</Button>

@@ -12,7 +12,7 @@ import { Point } from "../tracks/point";
 import round from "../utils/round";
 import StatusBarButton from "../components/StatusBarButton";
 import LocationStats from "../components/LocationStats";
-import { shareLocation } from "../utils/share";
+import { shareLocation, copyText } from "../utils/share";
 import Section, { Chevron } from "./Section";
 import { useSheet } from "./SectionContainer";
 import { usePromise } from "../hooks/usePromise";
@@ -27,6 +27,7 @@ import { setSelectedShape } from "../utils/selectedShapeSignal";
 import DescriptionText from "../components/DescriptionText";
 import { imageSrc } from "../utils/images";
 import { findPlaceUrl } from "../seo/placeLink";
+import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
 
 const joinBits = (bits: (string | number | boolean | null | undefined)[]) => bits
     .filter(b => b)
@@ -204,7 +205,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
       coordinates: [lng, lat],
       tags: [],
       name: placeName,
-      color: "#3b82f6",
+      color: DEFAULT_ITEM_COLOR,
     });
 
     const point = await db.findPointByCoordinates(lng, lat);
@@ -232,13 +233,9 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
 
   /** Shares this place with sync, like a point's Share button: saves it as a point first if needed. */
   const copyPlaceUrl = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setPlaceUrlCopied(true);
-      setTimeout(() => setPlaceUrlCopied(false), 2500);
-    } catch {
-      window.prompt("Copy this link:", url);
-    }
+    if (!(await copyText(url))) return;
+    setPlaceUrlCopied(true);
+    setTimeout(() => setPlaceUrlCopied(false), 2500);
   };
 
   const handleSharePoint = () => placeUrl && !existingPoint ? copyPlaceUrl(placeUrl) : shareItem("point", async () => {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 
 export const isMobileQuery = 'screen and (max-width: 448px)';
-export const isSmallScreenQuery = 'screen and (max-width: 768px)';
+// Below 768px wide, sections show as a bottom sheet instead of a side panel.
+export const isSmallScreenQuery = '(max-width: 767.98px)';
 
 export const useMediaQuery = (query: string) => {
     const [matches, setMatches] = useState(false)

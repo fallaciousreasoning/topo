@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useIsSmallScreen } from "../hooks/useMediaQuery";
 import Route from "../routing/Route";
 import { useRouteUpdater } from "../routing/router";
 import { useSheet } from "./SectionContainer";
@@ -35,17 +36,7 @@ export default function Section(props: Props) {
   const escapeCloses = props.escapeCloses ?? true;
   const updateRoute = useRouteUpdater();
   const sheet = useSheet();
-  const [isSmallScreen, setIsSmallScreen] = React.useState(false);
-
-  // Detect small screen (mobile)
-  React.useEffect(() => {
-    const checkScreenSize = () => {
-      setIsSmallScreen(window.innerWidth < 768);
-    };
-    checkScreenSize();
-    window.addEventListener('resize', checkScreenSize);
-    return () => window.removeEventListener('resize', checkScreenSize);
-  }, []);
+  const isSmallScreen = useIsSmallScreen();
 
   return (
     <Route path={props.page} exact={props.exact}>

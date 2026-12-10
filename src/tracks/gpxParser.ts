@@ -1,6 +1,7 @@
 import { Track } from "./track";
 import { Point } from "./point";
 import { garminColorNameToHex, randomTrackColor } from "../utils/gpxColors";
+import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
 
 /**
  * Reads a track/route/waypoint color from a gpx_style:color, osmand:color or
@@ -121,7 +122,7 @@ export function parseGPXFull(gpxText: string): GPXParseResult {
         coordinates: [lon, lat], // GeoJSON format: [lng, lat]
         tags,
         description,
-        color: parseColor(wpt) ?? "#3b82f6",
+        color: parseColor(wpt) ?? DEFAULT_ITEM_COLOR,
       });
     }
   });

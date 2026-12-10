@@ -5,7 +5,8 @@ import { hasKeys } from "../caches/schema";
 import { syncEngine } from "../sync";
 import { setUpDeviceSync } from "../sync/devices";
 import { deviceUrl } from "../sync/links";
-import { LinkActions, SmallButton, SyncStatus, useTags } from "../sync/ui";
+import { LinkActions, SyncStatus, useTags } from "../sync/ui";
+import { SmallButton } from "../components/Button";
 
 export function AllDataWarning() {
   return (

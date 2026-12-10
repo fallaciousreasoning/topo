@@ -9,6 +9,7 @@ import { useParams, useRouteUpdater } from "../routing/router";
 import { numericPageId, pointPage } from "../routing/routes";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 import { useTagMap } from "../sync/ui";
+import { DEFAULT_ITEM_COLOR, pointName } from "../tracks/itemDisplay";
 
 export default function PointSection() {
   const params = useParams();
@@ -57,7 +58,7 @@ export default function PointSection() {
           <label className="text-sm text-gray-600 block mb-1">Color</label>
           <input
             type="color"
-            value={point.color ?? "#3b82f6"}
+            value={point.color ?? DEFAULT_ITEM_COLOR}
             onChange={(e) => db.updatePoint({ ...point, color: e.target.value })}
             className="w-full h-12 cursor-pointer"
           />
@@ -68,7 +69,7 @@ export default function PointSection() {
           <input
             className="w-full border rounded px-2 py-1"
             value={name}
-            placeholder={`Untitled Point ${point.id}`}
+            placeholder={pointName({ id: point.id })}
             onChange={(e) => setName(e.target.value)}
             onBlur={(e) => db.updatePoint({ ...point, name: e.target.value })}
           />
@@ -91,7 +92,7 @@ export default function PointSection() {
         <ItemTags kind="point" item={point} />
 
         <div className="flex gap-2 flex-wrap">
-          <ShareItemButton kind="point" id={pointId} name={point.name || `Untitled Point ${point.id}`} />
+          <ShareItemButton kind="point" id={pointId} name={pointName(point)} />
           <Button onClick={handleExport}>Export GPX</Button>
           <Button onClick={handleDelete}>Delete Point</Button>
         </div>

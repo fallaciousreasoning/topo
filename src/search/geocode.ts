@@ -7,6 +7,7 @@ import { getLineMidpoint } from '../utils/distance';
 import { coordsBbox } from '../utils/bbox';
 import { descriptionText } from '../utils/description';
 import { trackPage } from "../routing/routes";
+import { pointName, trackName } from "../tracks/itemDisplay";
 
 const searchNzPlaces = async (query: string, maxResults = 100): Promise<Place[]> => {
     const lowerQueryParts = queryParts(query)
@@ -46,7 +47,7 @@ const searchPoints = async (query: string, maxResults = 100): Promise<Place[]> =
 
     const results: Place[] = []
     for (const point of points) {
-        const name = point.name ?? `Untitled Point ${point.id}`
+        const name = pointName(point)
         if (!matchesAll(parts, [name, point.description && descriptionText(point.description)])) continue
 
         results.push({
@@ -68,7 +69,7 @@ const searchTracks = async (query: string, maxResults = 100): Promise<Place[]> =
 
     const results: Place[] = []
     for (const track of tracks) {
-        const name = track.name ?? `Untitled Track ${track.id}`
+        const name = trackName(track)
         if (!matchesAll(parts, [name])) continue
 
         const coords = buildFullCoordinates(track)

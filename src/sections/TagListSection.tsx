@@ -4,7 +4,8 @@ import Section from "./Section";
 import Card from "../components/Card";
 import db from "../caches/indexeddb";
 import type { Tag } from "../caches/schema";
-import { SmallButton, TagBadge, tagName, useOpenTag, useTags } from "../sync/ui";
+import { TagBadge, tagName, useOpenTag, useTags } from "../sync/ui";
+import { SmallButton } from "../components/Button";
 import { setTagHidden, useHiddenTags } from "../sync/tagVisibility";
 import { updateSettings } from "../utils/settings";
 

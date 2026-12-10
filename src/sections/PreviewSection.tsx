@@ -7,21 +7,23 @@ import { itemStore } from "../caches/indexeddb";
 import { useRouteUpdater } from "../routing/router";
 import { joinSharedLink } from "../sync";
 import { closePreview, useFocusPreview, usePreview } from "../sync/preview";
-import { SmallButton } from "../sync/ui";
+import { SmallButton } from "../components/Button";
 import { getLineLength } from "../utils/distance";
 import { buildFullCoordinates } from "../tracks/trackUtils";
 import type { Track } from "../tracks/track";
 import { downloadGPX, exportGPX } from "../utils/exportGPX";
 import PointCard from "../components/PointCard";
 import { tagPage } from "../routing/routes";
+import { trackName } from "../tracks/itemDisplay";
+import { ColorDot } from "../components/ItemBadges";
 
 function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
   const km = useMemo(() => getLineLength(buildFullCoordinates(track)), [track]);
   return (
     <Card onClick={onClick}>
       <div className="flex items-center gap-2">
-        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: track.color ?? "#3b82f6" }} />
-        <h3 className="font-medium flex-1 truncate">{track.name || "Untitled track"}</h3>
+        <ColorDot color={track.color} size="sm" />
+        <h3 className="font-medium flex-1 truncate">{trackName(track)}</h3>
         <span className="text-sm text-gray-500">{km.toFixed(2)} km</span>
       </div>
       {track.coordinates.length >= 2 && <ElevationChart track={track} />}

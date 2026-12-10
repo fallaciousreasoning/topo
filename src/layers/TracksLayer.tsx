@@ -11,6 +11,7 @@ import Layer from '../map/Layer'
 import { useIsItemVisible } from '../sync/tagVisibility'
 import { OverlayDefinition } from './config'
 import { trackPage } from "../routing/routes";
+import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -31,7 +32,7 @@ function TracksLayer() {
           type: 'LineString' as const,
           coordinates: buildFullCoordinates(t),
         },
-        properties: { id: t.id, name: t.name ?? `Track ${t.id}`, color: t.color ?? '#3b82f6' },
+        properties: { id: t.id, name: t.name ?? `Track ${t.id}`, color: t.color ?? DEFAULT_ITEM_COLOR },
       }))
     return { type: 'FeatureCollection' as const, features }
   }, [tracks, editingFeature, isVisible])

@@ -5,7 +5,8 @@ import Card from "../components/Card";
 import { itemStore } from "../caches/indexeddb";
 import { Tag, hasKeys } from "../caches/schema";
 import { syncEngine } from "../sync";
-import { SmallButton, SyncStatus, TagBadge, tagName, useOpenTag, useTags } from "../sync/ui";
+import { SyncStatus, TagBadge, tagName, useOpenTag, useTags } from "../sync/ui";
+import { SmallButton } from "../components/Button";
 import DeviceSync from "./DevicesSection";
 
 function TagCard({ tag }: { tag: Tag }) {

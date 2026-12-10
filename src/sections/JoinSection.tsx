@@ -5,7 +5,8 @@ import { itemStore } from "../caches/indexeddb";
 import { useRouteUpdater } from "../routing/router";
 import { DEAD_LINK, joinSharedLink, syncEngine } from "../sync";
 import { connectDevice } from "../sync/devices";
-import { SmallButton, tagName, usePendingShare } from "../sync/ui";
+import { tagName, usePendingShare } from "../sync/ui";
+import { SmallButton } from "../components/Button";
 import { AllDataWarning } from "./DevicesSection";
 import { tagPage } from "../routing/routes";
 

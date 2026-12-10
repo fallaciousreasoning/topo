@@ -27,3 +27,30 @@ export const shareLocation = async (title: string, url?: string) => {
         return false;
     }
 };
+
+/** Copies text, falling back to a prompt the user can copy from. Resolves true if it was copied. */
+export const copyText = async (text: string): Promise<boolean> => {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        window.prompt("Copy this link:", text);
+        return false;
+    }
+};
+
+/**
+ * Copies text that's still being worked out. Browsers only allow clipboard writes right after a
+ * click, so the write starts immediately with a ClipboardItem that waits for the text; where that
+ * isn't supported it falls back to writeText (and then a prompt) once the text is ready.
+ */
+export const copyWhenReady = async (text: Promise<string>): Promise<boolean> => {
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        try {
+            const blob = text.then((t) => new Blob([t], { type: "text/plain" }));
+            await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+            return true;
+        } catch {}
+    }
+    return copyText(await text);
+};

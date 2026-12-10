@@ -4,6 +4,7 @@ import { ItemKind, hasKeys } from "../caches/schema";
 import type { Syncable } from "../sync/syncable";
 import { isViewOnly } from "../sync/items";
 import { tagName, useOpenTag, useTagMap, useTags } from "../sync/ui";
+import { visibleTags } from "../tracks/itemDisplay";
 
 /**
  * Tag chips for a track or point page. Tags are also how things are shared: a shared tag's chip
@@ -16,7 +17,7 @@ export default function ItemTags({ kind, item }: { kind: ItemKind; item: Syncabl
   const openTag = useOpenTag();
   const [input, setInput] = useState("");
 
-  const itemTags = (item.tags ?? []).map((id) => tagMap.get(id)).filter((t) => t && !t.everything);
+  const itemTags = visibleTags(item.tags, tagMap);
   const viewOnly = itemTags.filter(isViewOnly);
   const suggestions = tags.filter((t) => !t.everything && !t.itemShare && !isViewOnly(t) && !item.tags?.includes(t.id));
   const listId = `tag-suggestions-${kind}-${item.id}`;
@@ -33,19 +34,19 @@ export default function ItemTags({ kind, item }: { kind: ItemKind; item: Syncabl
       <label className="text-sm text-gray-600 block mb-1">Tags</label>
       <div className="flex gap-1 flex-wrap mb-2">
         {itemTags.map((tag) => {
-          const style = !hasKeys(tag!)
+          const style = !hasKeys(tag)
             ? "bg-blue-100 text-blue-800"
-            : isViewOnly(tag!)
+            : isViewOnly(tag)
               ? "bg-gray-200 text-gray-700"
               : "bg-purple-100 text-purple-800";
           return (
-            <span key={tag!.id} className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${style}`}>
-              <button onClick={() => openTag(tag!.id)} className="hover:underline" title="Open tag">
+            <span key={tag.id} className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${style}`}>
+              <button onClick={() => openTag(tag.id)} className="hover:underline" title="Open tag">
                 {tagName(tag)}
-                {hasKeys(tag!) && (isViewOnly(tag!) ? " · view only" : " · shared")}
+                {hasKeys(tag) && (isViewOnly(tag) ? " · view only" : " · shared")}
               </button>
-              {!isViewOnly(tag!) && (
-                <button onClick={() => itemStore.removeTag(kind, item.id!, tag!.id)} title="Remove tag">
+              {!isViewOnly(tag) && (
+                <button onClick={() => itemStore.removeTag(kind, item.id!, tag.id)} title="Remove tag">
                   ×
                 </button>
               )}
