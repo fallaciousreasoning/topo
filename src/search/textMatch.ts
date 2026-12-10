@@ -30,8 +30,10 @@ export const matchRank = (parts: string[], text: string) => {
                 : 1 / matchIndex)
         } else {
             const numerator = matchIndex <= lastMatchIndex ? 0.5 : 1
-            rank += numerator / Math.abs(matchIndex - lastMatchIndex)
+            // Max with 1: a repeated word ("te te") can match at the same index.
+            rank += numerator / Math.max(1, Math.abs(matchIndex - lastMatchIndex))
         }
+        lastMatchIndex = matchIndex
     }
     return rank
 }
@@ -46,4 +48,20 @@ export const matchesAll = (parts: string[], texts: (string | undefined)[]) => {
         .filter((t): t is string => !!t)
         .map(t => stripDiacritics(t.toLowerCase()))
     return parts.every(part => haystack.some(h => h.includes(part)))
+}
+
+/**
+ * The `max` items whose text best matches `parts` (from queryParts), best first - ties keep the
+ * items' original order.
+ */
+export const bestMatches = <T>(items: Iterable<T>, parts: string[], text: (item: T) => string, max: number): T[] => {
+    const ranked: { item: T, rank: number }[] = []
+    for (const item of items) {
+        const rank = matchRank(parts, text(item))
+        if (rank > 0) ranked.push({ item, rank })
+    }
+    return ranked
+        .sort((a, b) => b.rank - a.rank)
+        .slice(0, max)
+        .map(r => r.item)
 }
