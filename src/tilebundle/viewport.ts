@@ -5,10 +5,11 @@ import linzVector from '../layers/linzVector'
 import linzAerial from '../layers/linzAerial'
 import openTopo from '../layers/openTopo'
 import osm from '../layers/osm'
+import marine from '../layers/marine'
 import { BaseLayerDefinition } from '../layers/config'
 import type { Bbox } from '../utils/bbox'
 
-const rawTileLayers: BaseLayerDefinition[] = [linzVector, linzAerial, openTopo, osm]
+const rawTileLayers: BaseLayerDefinition[] = [linzVector, linzAerial, openTopo, osm, marine]
 
 /** Rough average tile size per base layer, used to estimate download size before starting. */
 const AVG_TILE_BYTES: Record<string, number> = {
@@ -17,14 +18,20 @@ const AVG_TILE_BYTES: Record<string, number> = {
     'topoVector': 8_000,
     'open-topo': 10_000,
     'osm': 10_000,
+    'marine': 7_000,
 }
 const DEFAULT_AVG_TILE_BYTES = 15_000
 
 const DEFAULT_MAX_DOWNLOAD_ZOOM = 16
 
-/** Highest zoom available to download, per base layer. LINZ aerial imagery goes deeper than the topo maps. */
+/**
+ * Highest zoom available to download, per base layer. LINZ aerial imagery goes deeper than the
+ * topo maps; so do marine charts, but only in port/harbour plans - elsewhere LINZ is just
+ * upsampling past ~z15 (see scripts/download_marine_charts.py).
+ */
 const MAX_DOWNLOAD_ZOOM: Record<string, number> = {
     'linz-aerial': 17,
+    'marine': 17,
 }
 
 /** Highest zoom level worth downloading tiles for, for the given base layer. */

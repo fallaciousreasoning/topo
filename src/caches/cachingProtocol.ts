@@ -81,7 +81,7 @@ addProtocol('maybe-cache', async (params, abortController) => {
     }
 
     const data = isRasterUrl(url)
-        ? await loadRasterTileWithFallback(url, fetchExact)
+        ? await loadRasterTileWithFallback(url, fetchExact, layer)
         : await loadVectorTileWithFallback(url, fetchExact)
 
     return data ? { data } : failed

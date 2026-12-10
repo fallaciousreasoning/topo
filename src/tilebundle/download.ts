@@ -19,7 +19,7 @@ export function getBundleUrl(layerId: string, regionCode: string, maxZoom?: numb
  */
 export function getBundleTileExt(layerId: string): string {
     if (layerId === 'topoVector') return 'pbf'
-    if (layerId === 'topo-raster') return 'webp'
+    if (layerId === 'topo-raster' || layerId === 'marine') return 'webp'
     return 'png'
 }
 

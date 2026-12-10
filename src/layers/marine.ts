@@ -15,6 +15,9 @@ export default {
                 `https://basemaps.linz.govt.nz/v1/tiles/charts/WebMercatorQuad/{z}/{x}/{y}.webp?api=${LINZ_BASEMAPS_KEY}`
             ],
             tileSize: 256,
+            // Port/harbour plans run out of new detail around z17 (see
+            // scripts/download_marine_charts.py); overzoom past that rather than fetch upsampled tiles.
+            maxzoom: 17,
         }
     },
     layers: [
