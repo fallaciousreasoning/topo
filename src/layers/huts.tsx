@@ -7,6 +7,7 @@ import { OverlayDefinition } from "./config";
 import Source from "../map/Source";
 import Layer from "../map/Layer";
 import { useMap } from "../map/Map";
+import { locationPage } from "../routing/routes";
 
 export interface HutGalleryImage {
     url: string;
@@ -127,7 +128,7 @@ export default {
             if (!hutName) return
             const point = hutFeature.geometry as GeoJSON.Point
             updateRoute({
-                page: `location/${point.coordinates[1]}/${point.coordinates[0]}/${encodeURIComponent(hutName)}`
+                page: locationPage(point.coordinates[1], point.coordinates[0], hutName)
             })
         })
 

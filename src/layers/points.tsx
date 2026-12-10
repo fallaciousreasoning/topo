@@ -6,10 +6,12 @@ import Layer from "../map/Layer";
 import Source from "../map/Source";
 import { useLayerHandler } from "../hooks/useLayerClickHandler";
 import { useRouteUpdater, useParams } from "../routing/router";
+import { useLocationPage } from "../routing/Route";
 import { useMap } from "../map/Map";
 import { isRecentLongPress } from "../controls/LongPressLookup";
 import { useIsItemVisible } from "../sync/tagVisibility";
 import mountains from "./mountains";
+import { locationPage } from "../routing/routes";
 
 export default {
   id: "points",
@@ -32,10 +34,9 @@ export default {
     const mountainsLayerActive = params.overlays.includes(mountains.id);
 
     // Extract location page coordinates if showing
-    const isLocationPage = params.page?.startsWith('location/');
-    const locationMatch = isLocationPage ? params.page?.match(/^location\/([-\d.]+)\/([-\d.]+)/) : null;
-    const pinnedLat = locationMatch ? parseFloat(locationMatch[1]) : null;
-    const pinnedLon = locationMatch ? parseFloat(locationMatch[2]) : null;
+    const pinned = useLocationPage();
+    const pinnedLat = pinned?.lat ?? null;
+    const pinnedLon = pinned?.lon ?? null;
 
     const points = allPoints.filter((p) => {
       if (!isVisible(p.tags)) return false;
@@ -68,9 +69,7 @@ export default {
       const coords = feature.geometry.coordinates;
 
       updateRoute({
-        page: name
-          ? `location/${coords[1]}/${coords[0]}/${encodeURIComponent(name)}`
-          : `location/${coords[1]}/${coords[0]}`
+        page: locationPage(coords[1], coords[0], name)
       });
     });
 

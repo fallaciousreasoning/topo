@@ -4,6 +4,7 @@ import React from 'react'
 import { useRouteUpdater } from '../routing/router'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { Hut } from '../layers/huts'
+import { locationPage } from "../routing/routes";
 
 // Match both NZMG (J34) and Topo50 (BW18) formats
 const mapRefRegex = /([a-zA-z]{1,2}\d{0,2}\s?\d{2,3}\s?\d{2,3})/gim
@@ -31,9 +32,9 @@ export default function TopoText({ text, huts }: { text?: string, huts?: Hut[] }
             const latlng = convertTopo50ReferenceToLatLng(part) ?? convertNZMGReferenceToLatLng(part)
             if (latlng) {
                 result.push(
-                    <a key={key++} href={`#page=location/${latlng[0]}/${latlng[1]}/${encodeURIComponent(part)}`} onClick={e => {
+                    <a key={key++} href={`#page=${locationPage(latlng[0], latlng[1], part)}`} onClick={e => {
                         e.preventDefault()
-                        updateRoute({ page: `location/${latlng[0]}/${latlng[1]}/${encodeURIComponent(part)}`, lat: latlng[0], lon: latlng[1] })
+                        updateRoute({ page: locationPage(latlng[0], latlng[1], part), lat: latlng[0], lon: latlng[1] })
                     }}>
                         {part}
                     </a>
@@ -52,9 +53,9 @@ export default function TopoText({ text, huts }: { text?: string, huts?: Hut[] }
                     const lat = parseFloat(hut.lat as any)
                     const lon = parseFloat(hut.lon as any)
                     result.push(
-                        <a key={key++} href={`#page=location/${lat}/${lon}/${encodeURIComponent(seg)}`} onClick={e => {
+                        <a key={key++} href={`#page=${locationPage(lat, lon, seg)}`} onClick={e => {
                             e.preventDefault()
-                            updateRoute({ page: `location/${lat}/${lon}/${encodeURIComponent(seg)}`, lat, lon })
+                            updateRoute({ page: locationPage(lat, lon, seg), lat, lon })
                         }}>
                             {seg}
                         </a>

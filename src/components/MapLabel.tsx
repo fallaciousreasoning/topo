@@ -1,18 +1,16 @@
-import { useParams } from "../routing/router"
+import { useLocationPage } from "../routing/Route"
 import React from "react"
 import Source from "../map/Source"
 import Layer from "../map/Layer"
 import { useMap } from "../map/Map"
 
 export default function () {
-    const params = useParams()
     const { map } = useMap()
 
     // Check if we're on a location page and extract coordinates
-    const isLocationPage = params.page?.startsWith('location/')
-    const locationMatch = isLocationPage ? params.page?.match(/^location\/([-\d.]+)\/([-\d.]+)/) : null
-    const lat = locationMatch ? parseFloat(locationMatch[1]) : null
-    const lng = locationMatch ? parseFloat(locationMatch[2]) : null
+    const pinned = useLocationPage()
+    const lat = pinned?.lat ?? null
+    const lng = pinned?.lon ?? null
 
     // Always show the pin, even when a polygon/line outline is also drawn
     // (see SelectedShapeHighlight) - the pin marks the exact point pressed,

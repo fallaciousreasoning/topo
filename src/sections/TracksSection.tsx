@@ -12,6 +12,7 @@ import { tagName, useTagMap, useTags } from "../sync/ui";
 import Input from "../components/Input";
 import { matchesAll, queryParts } from "../search/textMatch";
 import ImportGPXButton from "../components/ImportGPXButton";
+import { trackPage } from "../routing/routes";
 
 function TrackCard({ track, tagMap }: { track: Track; tagMap: Map<string, Tag> }) {
   const tags = (track.tags ?? []).map((id) => tagMap.get(id)).filter((t): t is Tag => !!t && !t.everything);
@@ -19,7 +20,7 @@ function TrackCard({ track, tagMap }: { track: Track; tagMap: Map<string, Tag> }
   const distance = useMemo(() => getLineLength(buildFullCoordinates(track)), [track.coordinates, track.routedSegments]);
 
   return (
-    <Card onClick={() => updateRoute({ page: `track/${track.id}` })}>
+    <Card onClick={() => updateRoute({ page: trackPage(track.id!) })}>
       <div className="flex items-center gap-2">
         <div
           className="w-4 h-4 rounded-full flex-shrink-0"

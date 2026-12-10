@@ -6,6 +6,7 @@ import Button from "../components/Button";
 import ItemTags from "../components/ItemTags";
 import ShareItemButton from "../components/ShareItemButton";
 import { useParams, useRouteUpdater } from "../routing/router";
+import { numericPageId, pointPage } from "../routing/routes";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 import { useTagMap } from "../sync/ui";
 
@@ -17,9 +18,7 @@ export default function PointSection() {
   const tagMap = useTagMap();
 
   // Extract point ID from page parameter (e.g., "point/123")
-  const pointId = params.page?.startsWith("point/")
-    ? parseInt(params.page.split("/")[1])
-    : null;
+  const pointId = numericPageId(params.page, "point");
 
   const point = useLiveQuery(
     () => (pointId ? db.getPoint(pointId) : undefined),
@@ -52,7 +51,7 @@ export default function PointSection() {
   };
 
   return (
-    <Section backButton page={`point/${pointId}`} title="Edit Point">
+    <Section backButton page={pointPage(pointId ?? "")} title="Edit Point">
       <div className="flex flex-col gap-4">
         <div>
           <label className="text-sm text-gray-600 block mb-1">Color</label>

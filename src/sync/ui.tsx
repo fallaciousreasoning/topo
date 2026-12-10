@@ -8,6 +8,7 @@ import { Tag, hasKeys } from "../caches/schema";
 import { useRouteUpdater } from "../routing/router";
 import { ShareLink, parseShareLink } from "./links";
 import { openPreview } from "./preview";
+import { tagPage } from "../routing/routes";
 
 export const tagName = (t: Tag | undefined) => t?.name?.trim() || "Untitled";
 
@@ -202,5 +203,5 @@ export function SmallButton(
 /** Navigates to a tag's page. */
 export function useOpenTag() {
   const updateRoute = useRouteUpdater();
-  return (id: string) => updateRoute({ page: `tag/${id}` });
+  return (id: string) => updateRoute({ page: tagPage(id) });
 }

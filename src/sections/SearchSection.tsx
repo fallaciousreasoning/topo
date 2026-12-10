@@ -10,6 +10,7 @@ import Input from '../components/Input';
 import { getElevation } from '../layers/contours';
 import round from '../utils/round';
 import { useMap } from '../map/Map';
+import { locationPage } from "../routing/routes";
 
 // Only literal point results (a hut, a peak, a saved point, ...) get a
 // "within <region>" annotation - a lake or park's own containing region is a
@@ -39,7 +40,7 @@ export default function SearchSection() {
         const lon = parseFloat(r.lon)
 
         updateRoute({
-            page: r.page ?? `location/${lat}/${lon}/${encodeURIComponent(r.name)}`,
+            page: r.page ?? locationPage(lat, lon, r.name),
             lat,
             lon
         })

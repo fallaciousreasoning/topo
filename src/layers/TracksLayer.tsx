@@ -10,6 +10,7 @@ import Source from '../map/Source'
 import Layer from '../map/Layer'
 import { useIsItemVisible } from '../sync/tagVisibility'
 import { OverlayDefinition } from './config'
+import { trackPage } from "../routing/routes";
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -42,7 +43,7 @@ function TracksLayer() {
 
   useLayerHandler('click', 'user-tracks-line', React.useCallback(e => {
     const id = e.features?.[0]?.properties?.id
-    if (id != null) updateRoute({ page: `track/${id}` })
+    if (id != null) updateRoute({ page: trackPage(id) })
   }, [updateRoute]))
 
   return (

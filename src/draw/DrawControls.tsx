@@ -9,6 +9,7 @@ import { getElevation } from "../layers/contours";
 import { getLineLength } from "../utils/distance";
 import { Track } from "../tracks/track";
 import db from "../caches/indexeddb";
+import { trackPage } from "../routing/routes";
 
 const ELEVATION_ZOOM_LEVEL = 12;
 const STATS_SAMPLE_INTERVAL = 50; // metres — coarser than elevation profile to reduce API calls
@@ -131,7 +132,7 @@ export default function DrawControls() {
               db.deleteTrack(drawing.track);
               updateRoute({ editingFeature: null }, true);
             } else {
-              updateRoute({ editingFeature: null, page: `track/${drawing.track.id}` }, true);
+              updateRoute({ editingFeature: null, page: trackPage(drawing.track.id!) }, true);
             }
           }}
         >

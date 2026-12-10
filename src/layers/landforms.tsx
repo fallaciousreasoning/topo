@@ -7,6 +7,7 @@ import { sizeBasedVisibility } from "./labelSizing";
 import { useLayerHandler } from "../hooks/useLayerClickHandler";
 import { useRouteUpdater } from "../routing/router";
 import { useMap } from "../map/Map";
+import { locationPage } from "../routing/routes";
 
 const LANDFORMS_URL = '/data/landforms.json'
 
@@ -59,7 +60,7 @@ export default {
             const name = feature?.properties?.name
             if (!name) return
             updateRoute({
-                page: `location/${e.lngLat.lat}/${e.lngLat.lng}/${encodeURIComponent(name)}`
+                page: locationPage(e.lngLat.lat, e.lngLat.lng, name)
             })
         })
         useLayerHandler('mouseenter', 'landforms-fill-polygon', () => {
@@ -78,7 +79,7 @@ export default {
             if (!name || feature.geometry.type !== 'Point') return
             const [lng, lat] = feature.geometry.coordinates
             updateRoute({
-                page: `location/${lat}/${lng}/${encodeURIComponent(name)}`
+                page: locationPage(lat, lng, name)
             })
         }
         useLayerHandler('click', 'landforms-label-point', handlePointClick)

@@ -6,6 +6,7 @@ import { getElevation } from '../layers/contours';
 import { demSource } from '../layers/demSource';
 import { useMap } from '../map/Map';
 import { MapMouseEvent, MapTouchEvent } from 'maplibre-gl';
+import { locationPage } from "../routing/routes";
 const LONG_PRESS_THRESHOLD = 500;
 
 window['demSource'] = demSource.manager
@@ -94,9 +95,7 @@ export default function LongPressLookup() {
             // actually pressed (see src/search/places.ts's placesFromGeoJson).
             // closestPoint is only trusted for the name.
             updateRoute({
-                page: name
-                    ? `location/${lat}/${lon}/${encodeURIComponent(name)}`
-                    : `location/${lat}/${lon}`
+                page: locationPage(lat, lon, name)
             })
 
             // Shape highlighting (see SelectedShapeHighlight) is set by

@@ -7,6 +7,7 @@ import { DEAD_LINK, joinSharedLink, syncEngine } from "../sync";
 import { connectDevice } from "../sync/devices";
 import { SmallButton, tagName, usePendingShare } from "../sync/ui";
 import { AllDataWarning } from "./DevicesSection";
+import { tagPage } from "../routing/routes";
 
 
 export default function JoinSection() {
@@ -99,7 +100,7 @@ export default function JoinSection() {
           <>
             <p>You already have “{tagName(existing)}”.</p>
             <div>
-              <SmallButton onClick={() => done(`tag/${existing!.id}`)}>Open it</SmallButton>
+              <SmallButton onClick={() => done(tagPage(existing!.id))}>Open it</SmallButton>
             </div>
           </>
         )}

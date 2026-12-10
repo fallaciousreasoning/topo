@@ -1,5 +1,6 @@
 import { useMap } from "./Map";
 import { useRouteUpdater } from "../routing/router";
+import { locationPage } from "../routing/routes";
 
 /**
  * Opens a saved point from a list: flies the map to it (as a shared-link preview focuses its
@@ -11,7 +12,6 @@ export function useOpenPoint() {
   return (point: { coordinates: [number, number]; name?: string }) => {
     const [lon, lat] = point.coordinates;
     map.fitBounds([[lon, lat], [lon, lat]], { padding: 80, maxZoom: 14, duration: 800 });
-    const name = point.name ? `/${encodeURIComponent(point.name)}` : "";
-    updateRoute({ page: `location/${lat}/${lon}${name}` });
+    updateRoute({ page: locationPage(lat, lon, point.name) });
   };
 }

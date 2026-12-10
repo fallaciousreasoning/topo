@@ -13,6 +13,7 @@ import { buildFullCoordinates } from "../tracks/trackUtils";
 import type { Track } from "../tracks/track";
 import { downloadGPX, exportGPX } from "../utils/exportGPX";
 import PointCard from "../components/PointCard";
+import { tagPage } from "../routing/routes";
 
 function TrackInfo({ track, onClick }: { track: Track; onClick: () => void }) {
   const km = useMemo(() => getLineLength(buildFullCoordinates(track)), [track]);
@@ -84,7 +85,7 @@ export default function PreviewSection() {
             </SmallButton>
           )}
           {data && haveIt && (
-            <SmallButton onClick={() => { closePreview(); updateRoute({ page: `tag/${existing.id}` }); }}>
+            <SmallButton onClick={() => { closePreview(); updateRoute({ page: tagPage(existing.id) }); }}>
               You already have this: open it
             </SmallButton>
           )}

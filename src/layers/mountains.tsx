@@ -7,6 +7,7 @@ import { OverlayDefinition } from "./config"
 import Source from "../map/Source"
 import Layer from "../map/Layer"
 import { useMap } from "../map/Map"
+import { locationPage } from "../routing/routes";
 
 export interface MountainPitch {
     alpine?: string,
@@ -197,7 +198,7 @@ export default {
             const label = peakLabel(name, elevation)
 
             updateRoute({
-                page: `location/${coords[1]}/${coords[0]}/${encodeURIComponent(label)}`
+                page: locationPage(coords[1], coords[0], label)
             })
         })
         if (!result) return

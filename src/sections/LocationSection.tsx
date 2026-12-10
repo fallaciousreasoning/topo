@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useRouteUpdater } from "../routing/router";
+import { locationPage, pointPage } from "../routing/routes";
 import { useMap } from "../map/Map";
 import { getElevation } from "../layers/contours";
 import { slopeAngleSource } from "../layers/slopeAngle";
@@ -214,7 +215,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
     const point = await db.findPointByCoordinates(lng, lat);
     if (point) {
       updateRoute({
-        page: `point/${point.id}`,
+        page: pointPage(point.id!),
       });
     }
   };
@@ -252,10 +253,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
       await shareLocation(title, placeUrl);
       return;
     }
-    const locationPath = place?.name
-      ? `location/${lat}/${lng}/${encodeURIComponent(place.name)}`
-      : `location/${lat}/${lng}`;
-    const url = `${window.location.origin}${window.location.pathname}#page=${locationPath}&lat=${lat}&lon=${lng}`;
+    const url = `${window.location.origin}${window.location.pathname}#page=${locationPage(lat, lng, place?.name)}&lat=${lat}&lon=${lng}`;
     await shareLocation(title, url);
   };
 

@@ -6,6 +6,7 @@ import { buildFullCoordinates } from '../tracks/trackUtils';
 import { getLineMidpoint } from '../utils/distance';
 import { coordsBbox } from '../utils/bbox';
 import { descriptionText } from '../utils/description';
+import { trackPage } from "../routing/routes";
 
 const searchNzPlaces = async (query: string, maxResults = 100): Promise<Place[]> => {
     const lowerQueryParts = queryParts(query)
@@ -82,7 +83,7 @@ const searchTracks = async (query: string, maxResults = 100): Promise<Place[]> =
             type: 'track',
             // Fit the whole track on selection (see SearchSection), not just its midpoint.
             bbox: [west, south, east, north],
-            page: `track/${track.id}`,
+            page: trackPage(track.id!),
         })
         if (results.length >= maxResults) break
     }

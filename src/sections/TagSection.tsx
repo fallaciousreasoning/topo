@@ -5,6 +5,7 @@ import Card from "../components/Card";
 import { itemStore } from "../caches/indexeddb";
 import { ItemKind, Tag, hasKeys } from "../caches/schema";
 import { useParams, useRouteUpdater } from "../routing/router";
+import { pageId, tagPage } from "../routing/routes";
 import { useOpenPoint } from "../map/useOpenPoint";
 import { deleteSharedTag, syncEngine } from "../sync";
 import { shareUrl } from "../sync/links";
@@ -150,7 +151,7 @@ function SharingCard({ tag, itemCount }: { tag: Tag; itemCount: number }) {
 export default function TagSection() {
   const params = useParams();
   const updateRoute = useRouteUpdater();
-  const id = params.page?.startsWith("tag/") ? params.page.split("/")[1] : null;
+  const id = pageId(params.page, "tag");
   const tag = useLiveQuery(() => (id ? itemStore.getTag(id) : undefined), [id]);
   const items = useLiveQuery(() => (id ? itemStore.getTagItems(id) : undefined), [id]);
   const [name, setName] = useState("");
@@ -190,7 +191,7 @@ export default function TagSection() {
   };
 
   return (
-    <Section backButton page={`tag/${id}`} title="Tag">
+    <Section backButton page={tagPage(id ?? "")} title="Tag">
       <div className="flex flex-col gap-4 mt-2">
         {tag.status === "gone" && (
           <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">

@@ -6,6 +6,7 @@ import { OverlayDefinition } from "./config";
 import Source from "../map/Source";
 import Layer from "../map/Layer";
 import { useMap } from "../map/Map";
+import { locationPage } from "../routing/routes";
 
 export interface HuntingBlock {
     name: string;
@@ -99,7 +100,7 @@ export default {
             const name = feature.properties?.name
             if (!name) return
             updateRoute({
-                page: `location/${e.lngLat.lat}/${e.lngLat.lng}/${encodeURIComponent(name)}`
+                page: locationPage(e.lngLat.lat, e.lngLat.lng, name)
             })
         }
 

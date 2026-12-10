@@ -1,3 +1,4 @@
+import { locationPage } from "../routing/routes";
 /**
  * Shared by the client (src/seo/boot.ts), the build step (scripts/build-seo.ts)
  * and the page renderer (api/place.ts): how a hut / mountain / gazetteer place
@@ -108,6 +109,6 @@ export const locationRoute = (lat: number, lon: number, label: string, zoom = 14
     params.set('lat', String(lat))
     params.set('lon', String(lon))
     params.set('zoom', String(zoom))
-    params.set('page', `location/${lat}/${lon}/${encodeURIComponent(label)}`)
+    params.set('page', locationPage(lat, lon, label))
     return params.toString()
 }

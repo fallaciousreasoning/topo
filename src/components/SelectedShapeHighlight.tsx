@@ -1,7 +1,7 @@
 import * as React from "react"
 import Source from "../map/Source"
 import Layer from "../map/Layer"
-import { useParams } from "../routing/router"
+import { useLocationPage } from "../routing/Route"
 import { useMatchingSelectedShape } from "../utils/selectedShapeSignal"
 import { useMap } from "../map/Map"
 
@@ -12,13 +12,11 @@ import { useMap } from "../map/Map"
  * URL has since moved to a different coordinate (a new search, clicking a
  * hut, ...) the stale shape no longer matches and stops rendering. */
 export default function SelectedShapeHighlight() {
-    const params = useParams()
     const { map } = useMap()
 
-    const isLocationPage = params.page?.startsWith('location/')
-    const locationMatch = isLocationPage ? params.page?.match(/^location\/([-\d.]+)\/([-\d.]+)/) : null
-    const lat = locationMatch ? parseFloat(locationMatch[1]) : null
-    const lon = locationMatch ? parseFloat(locationMatch[2]) : null
+    const pinned = useLocationPage()
+    const lat = pinned?.lat ?? null
+    const lon = pinned?.lon ?? null
 
     const geometry = useMatchingSelectedShape(lat, lon)
     if (!geometry) return null

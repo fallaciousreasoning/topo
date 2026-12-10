@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import db from "../caches/indexeddb";
 import Button from "../components/Button";
 import { useParams, useRouteUpdater } from "../routing/router";
+import { numericPageId, trackPage } from "../routing/routes";
 import ElevationChart from "../components/ElevationChart";
 import ItemTags from "../components/ItemTags";
 import ShareItemButton from "../components/ShareItemButton";
@@ -14,9 +15,7 @@ export default function TrackSection() {
   const updateRoute = useRouteUpdater();
   const [name, setName] = useState("");
 
-  const trackId = params.page?.startsWith("track/")
-    ? parseInt(params.page.split("/")[1])
-    : null;
+  const trackId = numericPageId(params.page, "track");
 
   const track = useLiveQuery(
     () => (trackId ? db.getTrack(trackId) : undefined),
@@ -38,7 +37,7 @@ export default function TrackSection() {
   };
 
   return (
-    <Section backButton page={`track/${trackId}`} title="Edit Track">
+    <Section backButton page={trackPage(trackId ?? "")} title="Edit Track">
       <div className="flex flex-col gap-4">
         <div>
           <label className="text-sm text-gray-600 block mb-1">Color</label>
