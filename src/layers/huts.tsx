@@ -1,12 +1,11 @@
-import React, { useEffect } from "react";
-import Supercluster from "supercluster";
+import React from "react";
+import { useClusteredSource } from "../hooks/useClusteredSource";
 import { useLayerHandler } from "../hooks/useLayerClickHandler";
 import { usePromise } from "../hooks/usePromise";
 import { useRouteUpdater } from "../routing/router";
 import { OverlayDefinition } from "./config";
 import Source from "../map/Source";
 import Layer from "../map/Layer";
-import { useMap } from "../map/Map";
 import { locationPage } from "../routing/routes";
 
 export interface HutGalleryImage {
@@ -84,8 +83,7 @@ const getHutsGeoJson = async () => {
     return geojson
 }
 
-const CLUSTER_MAX_ZOOM = 11
-const cluster = new Supercluster({ maxZoom: CLUSTER_MAX_ZOOM, reduce: () => {} })
+const CLUSTER_OPTIONS = { maxZoom: 11, reduce: () => {} }
 
 export default {
     id: 'huts',
@@ -95,31 +93,9 @@ export default {
     cacheable: false,
     source: () => {
         const { result } = usePromise(getHutsGeoJson, [])
-        const { map } = useMap()
         const updateRoute = useRouteUpdater()
 
-        useEffect(() => {
-            if (!result) return
-            cluster.load(result.features as any)
-            // Only recluster when the (clamped) floor zoom changes - see mountains.tsx.
-            let lastZoom: number | undefined
-            const updateCluster = () => {
-                const zoom = Math.min(Math.floor(map.getZoom()), CLUSTER_MAX_ZOOM + 1)
-                if (zoom === lastZoom) return
-                lastZoom = zoom
-                const clusters = cluster.getClusters([-180, -85, 180, 85], zoom);
-                (map.getSource('huts') as any)?.setData({
-                    type: 'FeatureCollection',
-                    features: clusters.map(m => {
-                        if (!m.id) return m
-                        return { ...m, geometry: m.properties.geometry }
-                    })
-                })
-            }
-            updateCluster()
-            map.on('zoom', updateCluster)
-            return () => { map.off('zoom', updateCluster) }
-        }, [result])
+        useClusteredSource('huts', result?.features as GeoJSON.Feature<GeoJSON.Point>[] | undefined, CLUSTER_OPTIONS)
 
         useLayerHandler('click', 'huts-point', e => {
             const hutFeature = e.features?.[0]

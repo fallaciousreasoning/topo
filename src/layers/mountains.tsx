@@ -1,12 +1,11 @@
-import React, { useEffect } from "react"
-import Supercluster from "supercluster"
+import React from "react"
+import { useClusteredSource } from "../hooks/useClusteredSource"
 import { useLayerHandler } from "../hooks/useLayerClickHandler"
 import { usePromise } from "../hooks/usePromise"
 import { useRouteUpdater } from "../routing/router"
 import { OverlayDefinition } from "./config"
 import Source from "../map/Source"
 import Layer from "../map/Layer"
-import { useMap } from "../map/Map"
 import { locationPage } from "../routing/routes";
 
 export interface MountainPitch {
@@ -135,15 +134,17 @@ const getFeatures = async () => {
 const peakLabel = (name: unknown, elevation: unknown) =>
     typeof elevation === 'number' && elevation > 0 ? `${name} (${elevation}m)` : `${name}`
 
-const CLUSTER_MAX_ZOOM = 10
-const cluster = new Supercluster({
-    maxZoom: CLUSTER_MAX_ZOOM,
-    reduce: (accumulator, current) => {
+// With a reduce function, Supercluster seeds each cluster with a copy of its first point's
+// properties (name, elevation, geometry) - that's what a cluster is drawn and labelled as. Note
+// features carry no `occurrence` property, so this reduce never actually picks the highest peak.
+const CLUSTER_OPTIONS = {
+    maxZoom: 10,
+    reduce: (accumulator: any, current: any) => {
         if (!accumulator.occurrence || accumulator.occurrence.elevation < current.occurrence.elevation) {
             accumulator.occurrence = current.occurrence;
         }
-    }
-});
+    },
+}
 
 export default {
     id: 'mountains',
@@ -153,36 +154,8 @@ export default {
     cacheable: false,
     source: () => {
         const { result } = usePromise(getFeatures, [])
-        const { map } = useMap()
 
-        useEffect(() => {
-            if (!result) return
-            cluster.load(result!.features as any);
-            // Clusters only change per integer zoom (and not at all past maxZoom, where every
-            // point is unclustered), so only recluster when that clamped floor zoom changes
-            // rather than on every frame of a zoom animation.
-            let lastZoom: number | undefined
-            const updateCluster = () => {
-                const zoom = Math.min(Math.floor(map.getZoom()), CLUSTER_MAX_ZOOM + 1)
-                if (zoom === lastZoom) return
-                lastZoom = zoom
-                const clusters = cluster.getClusters([-180, -85, 180, 85], zoom);
-                (map.getSource('mountains') as any)?.setData({
-                    type: 'FeatureCollection',
-                    features: clusters.map(m => {
-                        if (!m.id) return m
-                        return {
-                            ...m,
-                            geometry: m.properties.geometry
-                        }
-                    })
-                })
-            }
-
-            updateCluster()
-            map.on('zoom', updateCluster)
-            return () => { map.off('zoom', updateCluster) }
-        }, [result])
+        useClusteredSource('mountains', result?.features as GeoJSON.Feature<GeoJSON.Point>[] | undefined, CLUSTER_OPTIONS)
 
         const updateRoute = useRouteUpdater()
 
