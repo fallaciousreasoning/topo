@@ -1,4 +1,5 @@
 import React from "react";
+import { imageSrc } from "../utils/images";
 
 export default function Card({
   imageUrl,
@@ -19,7 +20,7 @@ export default function Card({
       onClick={onClick}
     >
       {imageUrl && (
-        <img className="h-64 w-full object-cover object-top" src={imageUrl} />
+        <img className="h-64 w-full object-cover object-top" src={imageSrc(imageUrl)} />
       )}
       <div className="p-2">
         {pretitle && <h4 className="text-md text-gray-600">{pretitle}</h4>}

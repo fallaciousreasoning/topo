@@ -225,19 +225,30 @@ test("a snapshot larger than one page can be paged through after a reset", async
   assert.ok(!seen.has("a0-0"));
 });
 
-test("image proxy refuses anything but https URLs on Google photo hosts", async () => {
-  const image = (url) => fetch(`${BASE}/image?url=${encodeURIComponent(url)}`);
-  assert.equal((await fetch(`${BASE}/image`)).status, 400);
+test("image proxy only serves the app, and only public https URLs", async () => {
+  const image = (url, headers = { Origin: "http://localhost:5173" }) =>
+    fetch(`${BASE}/image?url=${encodeURIComponent(url)}`, { headers });
+  const ok = "https://example.com/a.jpg";
+
+  // Not from the app: no Origin/Referer, or another site's.
+  assert.equal((await image(ok, {})).status, 403);
+  assert.equal((await image(ok, { Origin: "https://evil.example" })).status, 403);
+  assert.equal((await image(ok, { Referer: "https://evil.example/page" })).status, 403);
+  assert.equal((await image(ok, { Origin: "https://topos.nz.evil.example" })).status, 403);
+
+  assert.equal((await fetch(`${BASE}/image`, { headers: { Origin: "https://topos.nz" } })).status, 400);
   assert.equal((await image("not a url")).status, 400);
   for (const url of [
-    "https://example.com/a.jpg",
-    "http://lh3.googleusercontent.com/a",
-    "https://lh3.googleusercontent.com.evil.com/a",
-    "https://mymaps.usercontent.google.com:8443/a",
-    "https://user:pw@lh3.googleusercontent.com/a",
+    "http://example.com/a.jpg",
+    "https://example.com:8443/a.jpg",
+    "https://user:pw@example.com/a.jpg",
+    "https://127.0.0.1/a.jpg",
+    "https://[::1]/a.jpg",
+    "https://localhost/a.jpg",
+    "https://intranet/a.jpg",
     "https://metadata.google.internal/",
   ]) {
-    const res = await image(url);
+    const res = await image(url, { Referer: "https://topos.nz/" });
     assert.equal(res.status, 403, url);
     assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
   }

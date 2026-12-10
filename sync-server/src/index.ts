@@ -12,10 +12,13 @@
  *                                      -> { role, changes[], cursor, more, reset? }
  *   DELETE /collections/:id           Bearer edit token                   -> 204
  *
- * It also proxies photos from Google My Maps, which point descriptions link to but which Google
- * won't let other sites show (Cross-Origin-Resource-Policy: same-site):
+ * It also proxies every photo the app shows (huts, mountains, routes, point descriptions). Some
+ * hosts won't let other sites show their photos (Google My Maps: Cross-Origin-Resource-Policy:
+ * same-site), and most send no CORS headers, so the app's service worker could otherwise only
+ * cache them as opaque responses, which browsers charge ~7MB of storage quota each. Only the app
+ * may use it (by Origin or Referer, see ALLOWED_ORIGINS), so it isn't a public image proxy:
  *
- *   GET    /image?url=<https URL on an allowed Google photo host>          -> the image
+ *   GET    /image?url=<https image URL>                                    -> the image
  */
 
 const ID_RE = /^[A-Za-z0-9_-]{22}$/; // 128-bit base64url
@@ -29,9 +32,13 @@ const MAX_CHANGES_PER_PUSH = 200;
 const MAX_PULL_ITEMS = 500;
 const MAX_PULL_BYTES = 8 * 1024 * 1024;
 
-/** Hosts /image will fetch from. Anything else is refused, so this can't be used as an open proxy. */
-const IMAGE_HOSTS = [/^mymaps\.usercontent\.google\.com$/, /^lh[3-6]\.googleusercontent\.com$/];
-const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+/**
+ * Pages allowed to use /image, as a comma-separated list of origins in the ALLOWED_ORIGINS var
+ * (wrangler.jsonc). Local dev servers are always allowed. A browser can't fake these headers, so
+ * this stops other sites using the proxy; scripts can, which the rate limit covers.
+ */
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_CACHE_SECONDS = 30 * 24 * 60 * 60;
 
 type Role = "read" | "edit";
@@ -281,7 +288,39 @@ function imageError(status: number, message: string) {
  * caller (cookies, referrer) is forwarded. Responses are kept in the edge cache; these photo URLs
  * don't change, and Google marks them private so Cloudflare wouldn't otherwise cache them.
  */
-async function proxyImage(request: Request, url: URL, ctx: ExecutionContext): Promise<Response> {
+/** The page asking: the service worker's CORS fetch sends Origin, a plain <img> sends Referer. */
+function requestOrigin(request: Request): string | undefined {
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== "null") return origin;
+  try {
+    return new URL(request.headers.get("Referer") ?? "").origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Only plain https URLs on public hostnames. */
+function isFetchable(target: URL) {
+  return target.protocol === "https:" && !target.port && !target.username && !target.password && !isPrivateHost(target.hostname);
+}
+
+/** Hostnames that aren't a public site: IP literals, single labels, and reserved names. */
+function isPrivateHost(hostname: string) {
+  return (
+    /^[\d.]+$/.test(hostname) ||
+    hostname.startsWith("[") ||
+    !hostname.includes(".") ||
+    /(^|\.)(localhost|local|internal|lan|home|arpa|invalid|test|example)$/i.test(hostname)
+  );
+}
+
+async function proxyImage(request: Request, url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const origin = requestOrigin(request);
+  const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
+  if (!origin || !(allowed.includes(origin) || LOCAL_ORIGIN.test(origin))) {
+    return imageError(403, "not allowed from this site");
+  }
+
   const raw = url.searchParams.get("url");
   let target: URL;
   try {
@@ -289,9 +328,7 @@ async function proxyImage(request: Request, url: URL, ctx: ExecutionContext): Pr
   } catch {
     return imageError(400, "bad url");
   }
-  if (target.protocol !== "https:" || target.port || target.username || target.password || !IMAGE_HOSTS.some((h) => h.test(target.hostname))) {
-    return imageError(403, "host not allowed");
-  }
+  if (!isFetchable(target)) return imageError(403, "url not allowed");
 
   // Keyed on the target alone, so differently-encoded requests for the same photo share an entry.
   const cacheKey = new Request(`https://image-cache.invalid/${encodeURIComponent(target.href)}`);
@@ -299,12 +336,30 @@ async function proxyImage(request: Request, url: URL, ctx: ExecutionContext): Pr
   const hit = await cache.match(cacheKey);
   if (hit) return request.method === "HEAD" ? new Response(null, hit) : hit;
 
-  // Redirects aren't followed: one could lead off the allowed hosts.
-  const upstream = await fetch(target.href, { redirect: "manual", headers: { Accept: "image/*" } });
+  // Redirects are followed by hand, so each hop gets the same checks as the original URL.
+  let upstream: Response;
+  let hop = target;
+  for (let redirects = 0; ; redirects++) {
+    upstream = await fetch(hop.href, { redirect: "manual", headers: { Accept: "image/*" } });
+    const location = upstream.headers.get("Location");
+    if (upstream.status < 300 || upstream.status >= 400 || !location) break;
+    if (redirects === 3) return imageError(502, "too many redirects");
+    try {
+      hop = new URL(location, hop);
+    } catch {
+      return imageError(502, "bad redirect");
+    }
+    if (!isFetchable(hop)) return imageError(502, "redirect not allowed");
+  }
   if (!upstream.ok) return imageError(upstream.status === 404 ? 404 : 502, `upstream ${upstream.status}`);
   const type = upstream.headers.get("Content-Type") ?? "";
   // SVG can carry script, and nothing here needs it.
   if (!/^image\/(jpeg|png|gif|webp|avif|heic|heif)\b/i.test(type)) return imageError(502, "not an image");
+  // Refuse up front when the size is declared; otherwise check once it's downloaded.
+  if (Number(upstream.headers.get("Content-Length")) > MAX_IMAGE_BYTES) {
+    await upstream.body?.cancel();
+    return imageError(502, "image too large");
+  }
   const body = await upstream.arrayBuffer();
   if (body.byteLength > MAX_IMAGE_BYTES) return imageError(502, "image too large");
 
@@ -332,7 +387,7 @@ export default {
 
       if (url.pathname === "/image" && (request.method === "GET" || request.method === "HEAD")) {
         await limit(env, env.IMAGE_LIMIT, ip);
-        return await proxyImage(request, url, ctx);
+        return await proxyImage(request, url, env, ctx);
       }
 
       if (url.pathname === "/collections" && request.method === "POST") {

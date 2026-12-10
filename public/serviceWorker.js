@@ -1,6 +1,14 @@
 const CACHE_VERSION = 1;
 const CACHE_NAME = `nz-topo-cache-v${CACHE_VERSION}`;
 
+// Photos (huts, mountains, routes, point descriptions), which the app loads through the sync
+// server's image proxy (see src/utils/images.ts). Kept apart from the app's own files so Settings
+// can show their size and clear them (src/caches/imageCache.ts, which shares these names).
+const IMAGE_CACHE_NAME = 'nz-topo-images';
+const IMAGE_PROXY_PREFIX = 'https://api.topos.nz/image?';
+// Oldest photos are dropped past this. Photos are mostly 50-500KB, so this is roughly 25-250MB.
+const MAX_CACHED_IMAGES = 500;
+
 // Used to hand shared files off from the share-target POST to the page it redirects to.
 const SHARE_TARGET_CACHE = 'nz-topo-share-target';
 const SHARE_TARGET_PREFIX = '/shared-file-';
@@ -184,6 +192,32 @@ const raceNetworkAndCache = async (e) => {
 };
 
 
+const trimImageCache = async (store) => {
+  const keys = await store.keys();
+  // Cache keys come back in insertion order, so the first ones are the oldest.
+  for (const request of keys.slice(0, Math.max(0, keys.length - MAX_CACHED_IMAGES))) {
+    await store.delete(request);
+  }
+};
+
+// Photos don't change at a given URL, so a cached copy is always used. An <img> requests them in
+// no-cors mode, which would only get an opaque response (charged ~7MB of storage quota each, so a
+// few hundred would use gigabytes); the proxy allows CORS, so fetch it that way and store it at its
+// real size. A CORS response is fine to hand back to the no-cors request.
+const cacheImage = async (e) => {
+  const store = await caches.open(IMAGE_CACHE_NAME);
+  const cached = await store.match(e.request.url);
+  if (cached) return cached;
+
+  const response = await fetch(e.request.url, { mode: 'cors', credentials: 'omit' });
+  if (response.ok) {
+    e.waitUntil(store.put(e.request.url, response.clone())
+      .then(() => trimImageCache(store))
+      .catch(err => console.warn('[ServiceWorker] Failed to cache image', err)));
+  }
+  return response;
+};
+
 // Use a different different strategy to conserve data.
 const maybeConserve = (normal, conservative) => {
   return (e) => shouldConserveData() ? conservative(e) : normal(e);
@@ -242,6 +276,11 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method === 'POST' && url.pathname === '/share-target/') {
     e.respondWith(Response.redirect('/?share-target=gpx', 303));
     e.waitUntil(handleShareTarget(e.request));
+    return;
+  }
+
+  if (e.request.method === 'GET' && e.request.url.startsWith(IMAGE_PROXY_PREFIX)) {
+    e.respondWith(withFallback(e, cacheImage(e)));
     return;
   }
 

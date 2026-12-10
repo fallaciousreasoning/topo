@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { imageSrc } from "../utils/images";
 
 interface ImageGalleryImage {
   url: string;
@@ -72,7 +73,7 @@ export default function ImageGallery({ images, className = '' }: ImageGalleryPro
               <img
                 className="w-full h-64 object-cover"
                 alt={image.alt}
-                src={image.url}
+                src={imageSrc(image.url)}
               />
               {image.caption && (
                 <div className="absolute bottom-0 left-0 right-0 bg-gray-800 bg-opacity-70 text-white text-xs px-2 py-2">

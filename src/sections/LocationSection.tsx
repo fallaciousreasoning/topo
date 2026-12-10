@@ -24,6 +24,7 @@ import ImageGallery from "../components/ImageGallery";
 import { useShareItem } from "../components/ShareItemButton";
 import { setSelectedShape } from "../utils/selectedShapeSignal";
 import DescriptionText from "../components/DescriptionText";
+import { imageSrc } from "../utils/images";
 import { findPlaceUrl } from "../seo/placeLink";
 
 const joinBits = (bits: (string | number | boolean | null | undefined)[]) => bits
@@ -320,7 +321,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
             <img
               className="h-64 w-full object-cover object-center mb-4"
               alt={hut.name}
-              src={hut.heroImage || hut.introductionThumbnail}
+              src={imageSrc(hut.heroImage || hut.introductionThumbnail)}
             />
           )}
           {(hut.webcamUrl || hut.webcamUrls) && (
@@ -485,7 +486,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
             <img
               className="h-64 w-full object-cover object-center mb-4"
               alt={huntingBlock.name}
-              src={huntingBlock.heroImage}
+              src={imageSrc(huntingBlock.heroImage)}
             />
           )}
           {huntingBlock.introduction && (
@@ -555,7 +556,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
           <div>
             {mountain.image && (
               <a target="_blank" href={mountain.image} rel="noopener noreferrer">
-                <img className="h-64 w-full object-cover object-top" alt={mountain.name} src={mountain.image} />
+                <img className="h-64 w-full object-cover object-top" alt={mountain.name} src={imageSrc(mountain.image)} />
               </a>
             )}
             {mountain.access && (
@@ -595,7 +596,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
                           <img
                             className="h-64 w-full object-cover object-scale"
                             alt={r.name}
-                            src={r.image}
+                            src={imageSrc(r.image)}
                           />
                         </a>
                       )}
@@ -621,7 +622,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
                 <h4 className="font-bold text-md">{place.name}{place.altitude && ` (${place.altitude})`}</h4>
                 {place.image && (
                   <a target="_blank" href={place.image} rel="noopener noreferrer">
-                    <img className="h-64 w-full object-cover object-top" alt={place.name} src={place.image} />
+                    <img className="h-64 w-full object-cover object-top" alt={place.name} src={imageSrc(place.image)} />
                   </a>
                 )}
                 {place.access && (
@@ -661,7 +662,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
                               <img
                                 className="h-64 w-full object-cover object-scale"
                                 alt={r.name}
-                                src={r.image}
+                                src={imageSrc(r.image)}
                               />
                             </a>
                           )}

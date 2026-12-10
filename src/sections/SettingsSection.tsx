@@ -15,6 +15,7 @@ import ImportGPXButton from "../components/ImportGPXButton";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 import db from "../caches/indexeddb";
 import { downloadHunting, clearHuntingCache, getHuntingCacheSize, getHuntingDownloadSize } from "../layers/hunting";
+import { clearImageCache, getImageCacheInfo } from "../caches/imageCache";
 
 function LayerSettingControl({ layerId, settingKey, descriptor }: { layerId: string, settingKey: string, descriptor: LayerSettingDescriptor }) {
     const value = useLayerSetting(layerId, settingKey, descriptor.default)
@@ -60,6 +61,13 @@ export default function SettingsSection() {
     const { result: huntingCacheSize, loading: huntingCacheLoading } = usePromise(getHuntingCacheSize, [huntingRev])
     const { result: huntingDownloadSize } = usePromise(getHuntingDownloadSize, [])
     const [huntingDownloading, setHuntingDownloading] = useState(false)
+
+    const [imagesRev, setImagesRev] = useState(0)
+    const { result: imageCache, loading: imageCacheLoading } = usePromise(getImageCacheInfo, [imagesRev])
+    const handleClearImages = async () => {
+        await clearImageCache()
+        setImagesRev(r => r + 1)
+    }
 
     const handleDownloadHunting = async () => {
         setHuntingDownloading(true)
@@ -156,6 +164,24 @@ export default function SettingsSection() {
                             : <Button onClick={handleDownloadHunting} disabled={huntingDownloading}>
                                 {huntingDownloading ? 'Downloading…' : huntingDownloadSize != null ? `Download (${friendlyBytes(huntingDownloadSize)})` : 'Download'}
                               </Button>
+                    }
+                </Card>
+            </div>
+
+            <h4 className="mt-4 font-semibold text-base">Photos</h4>
+            <div className="flex flex-col gap-2 my-1">
+                <Card>
+                    <div className="text-gray-500 italic mb-2">Hut, mountain, route and point photos you've viewed are kept so they show offline</div>
+                    {imageCacheLoading
+                        ? <span className="inline-block w-3 h-3 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+                        : <>
+                            <div className="text-sm mb-2">
+                                {imageCache?.count
+                                    ? `${imageCache.count} photo${imageCache.count === 1 ? '' : 's'} · ${friendlyBytes(imageCache.bytes)}`
+                                    : 'No photos saved'}
+                            </div>
+                            {!!imageCache?.count && <Button onClick={handleClearImages}>Clear photos</Button>}
+                          </>
                     }
                 </Card>
             </div>

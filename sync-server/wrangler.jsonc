@@ -25,5 +25,6 @@
 
   // Daily purge of tombstones older than TOMBSTONE_DAYS.
   "triggers": { "crons": ["17 3 * * *"] },
-  "vars": { "TOMBSTONE_DAYS": "90" }
+  // ALLOWED_ORIGINS: pages that may use the /image proxy (comma separated; localhost always may).
+  "vars": { "TOMBSTONE_DAYS": "90", "ALLOWED_ORIGINS": "https://topos.nz" }
 }

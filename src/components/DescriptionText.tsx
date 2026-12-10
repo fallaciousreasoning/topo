@@ -1,5 +1,6 @@
 import React from "react";
-import { DESCRIPTION_IMAGE, imageSrc } from "../utils/description";
+import { DESCRIPTION_IMAGE } from "../utils/description";
+import { imageSrc } from "../utils/images";
 
 /**
  * Shows a point's description: plain text with line breaks kept, plus any markdown images.
@@ -26,7 +27,7 @@ export default function DescriptionText(
             {words}
           </p>
         )}
-        {first && <img src={imageSrc(first[2])} alt={first[1]} loading="lazy" referrerPolicy="no-referrer" className={imgClass} />}
+        {first && <img src={imageSrc(first[2])} alt={first[1]} loading="lazy" className={imgClass} />}
       </div>
     );
   }
@@ -39,7 +40,7 @@ export default function DescriptionText(
     parts.push(
       // Opening the photo shouldn't also trigger a surrounding card's click.
       <a key={`i${m.index}`} href={m[2]} target="_blank" rel="noopener noreferrer" className="block" onClick={(e) => e.stopPropagation()}>
-        <img src={imageSrc(m[2])} alt={m[1]} loading="lazy" referrerPolicy="no-referrer" className={imgClass} />
+        <img src={imageSrc(m[2])} alt={m[1]} loading="lazy" className={imgClass} />
       </a>,
     );
     last = m.index! + m[0].length;
