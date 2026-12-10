@@ -10,7 +10,7 @@ import { usePromise } from "../hooks/usePromise";
 import { cacherPromise } from "../caches/cachingProtocol";
 import { demOverlaySource } from "../layers/contours";
 import Button from "../components/Button";
-import { LayerSettingDescriptor } from "../layers/config";
+import type { LayerSettingDescriptor, LayerShared } from "../layers/config";
 import ImportGPXButton from "../components/ImportGPXButton";
 import { exportGPX, downloadGPX } from "../utils/exportGPX";
 import db from "../caches/indexeddb";
@@ -43,7 +43,7 @@ function LayerSettingControl({ layerId, settingKey, descriptor }: { layerId: str
     )
 }
 
-const cacheableLayers = [
+const cacheableLayers: LayerShared[] = [
     ...baseLayers,
     demOverlaySource,
     ...overlays,

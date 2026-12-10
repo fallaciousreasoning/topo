@@ -15,7 +15,8 @@ export type RangeLayerSetting = {
 
 export type LayerSettingDescriptor = RangeLayerSetting
 
-type LayerShared = {
+/** What every layer has, whatever kind it is - e.g. for listing layers in settings. */
+export type LayerShared = {
     id: string,
     name: string,
     description: string,

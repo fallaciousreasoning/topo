@@ -1,4 +1,5 @@
 import * as React from 'react'
+import type { GeolocateControl } from 'maplibre-gl'
 import { useMap } from '../map/Map'
 import Source from '../map/Source'
 import Layer from '../map/Layer'
@@ -54,7 +55,11 @@ export default function MapCursor() {
         }
 
         // Find the geolocation control and listen to its events
-        const geoControl = map._controls.find((control: any) => control._geolocateButton)
+        // maplibre's GeolocateControl, found by its (private) button. Its events and watch state
+        // aren't part of its public typings.
+        const geoControl = map._controls.find((control: any) => control._geolocateButton) as unknown as
+            | (Pick<GeolocateControl, 'on' | 'off'> & { _geolocateButton?: HTMLButtonElement; _watchState?: string })
+            | undefined
 
         const handleButtonClick = () => {
             // Check state after click has been processed

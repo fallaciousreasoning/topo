@@ -6,6 +6,7 @@ import { usePromise } from "../hooks/usePromise";
 import { useHideBaseMapLayers } from "../hooks/useHideBaseMapLayers";
 import { sizeBasedVisibility, realWorldPixels } from "./labelSizing";
 import { loadNamedFeatures } from "../data/namedFeatures";
+import type { SymbolLayerSpecification } from "maplibre-gl";
 
 
 // LINZ's base map labels named rivers (e.g. "Omeoroa River") itself, straight
@@ -40,13 +41,13 @@ const baseLayout = {
     'text-font': ['Open Sans Italic'],
     'text-letter-spacing': 0.06,
     'text-max-angle': 85,
-} as const
+} satisfies SymbolLayerSpecification['layout']
 
 const basePaint = {
     'text-color': '#1c5c8c',
     'text-halo-color': 'rgba(255, 255, 255, 0.85)',
     'text-halo-width': 1.2,
-} as const
+} satisfies SymbolLayerSpecification['paint']
 
 // Each band gets its own layer with a *zoom-constant* (lengthKm-only) text-size,
 // rather than one shared layer with a single zoom-interpolated text-size across

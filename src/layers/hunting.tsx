@@ -21,6 +21,7 @@ export interface HuntingBlock {
     access?: string;
     dogs?: string;
     noHuntingZones?: string;
+    heroImage?: string;
 }
 
 const HUNTING_CACHE = 'hunting-data-v1'

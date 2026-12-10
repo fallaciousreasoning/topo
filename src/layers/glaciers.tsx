@@ -5,6 +5,7 @@ import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
 import { loadNamedFeatures } from "../data/namedFeatures";
+import type { ExpressionSpecification } from "maplibre-gl";
 
 
 // Nothing shows below zoom 10 - glaciers only reveal once you're reasonably
@@ -45,9 +46,9 @@ const MAX_TEXT_SIZE = 40
 // interpolate. A shrink multiplier is layered on top (fading out to 1 by
 // zoom 14) so text reads smaller at a wide-ish zoom like 9-11 without
 // changing the fully zoomed-in size.
-const fitTextSizeAtZoom = (zoom: number, shrink = 1) => ['max', MIN_TEXT_SIZE, ['min', MAX_TEXT_SIZE,
+const fitTextSizeAtZoom = (zoom: number, shrink = 1): ExpressionSpecification => ['max', MIN_TEXT_SIZE, ['min', MAX_TEXT_SIZE,
     ['*', shrink, ['/', ['*', ['get', 'sizeKm'], SIZE_TO_FONT_K * Math.pow(2, zoom)], ['length', ['get', 'name']]]],
-]] as const
+]]
 
 export default {
     id: 'glaciers',

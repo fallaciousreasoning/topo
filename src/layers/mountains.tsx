@@ -1,6 +1,6 @@
 import React from "react"
 import { useClusteredSource } from "../hooks/useClusteredSource"
-import { peakClusterOptions } from "./peakClusters"
+import { peakClusterOptions, type PeakProperties } from "./peakClusters"
 import { useLayerHandler } from "../hooks/useLayerClickHandler"
 import { usePromise } from "../hooks/usePromise"
 import { useRouteUpdater } from "../routing/router"
@@ -19,49 +19,27 @@ const PEAKS_URL = '/data/peaks.json'
 // invisible on this overlay - merged in here as plain points with no
 // route/photo data, distinguished by properties.source for the click handler
 // and label below.
-const getGazetteerPeaks = (): Promise<GeoJSON.FeatureCollection> =>
-    cachedJson<GeoJSON.FeatureCollection>(PEAKS_URL).catch(() => ({ type: 'FeatureCollection', features: [] }))
+const getGazetteerPeaks = (): Promise<GeoJSON.FeatureCollection<GeoJSON.Point>> =>
+    cachedJson<GeoJSON.FeatureCollection<GeoJSON.Point>>(PEAKS_URL).catch(() => ({ type: 'FeatureCollection', features: [] }))
 
-const getFeatures = async () => {
+type PeakFeature = GeoJSON.Feature<GeoJSON.Point, PeakProperties>
+
+const peakFeature = (geometry: GeoJSON.Point, properties: Omit<PeakProperties, 'geometry'>): PeakFeature =>
+    ({ type: 'Feature', geometry, properties: { ...properties, geometry } })
+
+const getFeatures = async (): Promise<PeakFeature[]> => {
     const [data, gazetteerPeaks] = await Promise.all([getMountains(), getGazetteerPeaks()])
-    const points = Object.values(data).filter(r => r.latlng)
-    const climbnzFeatures = points.filter(m => m.latlng).map(mountain => {
-        const geometry = {
-            type: 'Point',
-            coordinates: [mountain.latlng![1], mountain.latlng![0]]
-        } as any;
-        return {
-            type: 'Feature',
-            geometry,
-            properties: {
-                name: mountain.name,
-                id: mountain.link,
-                elevation: parseInt(mountain.altitude) || 0,
-                source: 'climbnz',
-                geometry
-            }
-        }
-    })
-
-    const gazetteerFeatures = gazetteerPeaks.features.map(peak => {
-        const geometry = peak.geometry as any
-        return {
-            type: 'Feature',
-            geometry,
-            properties: {
-                name: peak.properties!.name,
-                elevation: 0,
-                source: 'gazetteer',
-                geometry
-            }
-        }
-    })
-
-    const geojson: GeoJSON.GeoJSON = {
-        type: 'FeatureCollection',
-        features: [...climbnzFeatures, ...gazetteerFeatures],
-    }
-    return geojson
+    const climbnzFeatures = Object.values(data)
+        .filter(mountain => mountain.latlng)
+        .map(mountain => peakFeature(
+            { type: 'Point', coordinates: [mountain.latlng![1], mountain.latlng![0]] },
+            { name: mountain.name, id: mountain.link, elevation: parseInt(mountain.altitude) || 0, source: 'climbnz' },
+        ))
+    const gazetteerFeatures = gazetteerPeaks.features.map(peak => peakFeature(
+        peak.geometry,
+        { name: peak.properties!.name, elevation: 0, source: 'gazetteer' },
+    ))
+    return [...climbnzFeatures, ...gazetteerFeatures]
 }
 
 /** climbnz peaks always carry a real elevation; gazetteer-only ones don't -
@@ -78,7 +56,7 @@ export default {
     source: () => {
         const { result } = usePromise(getFeatures, [])
 
-        useClusteredSource('mountains', result?.features as GeoJSON.Feature<GeoJSON.Point>[] | undefined, peakClusterOptions)
+        useClusteredSource('mountains', result, peakClusterOptions)
 
         const updateRoute = useRouteUpdater()
 
@@ -90,7 +68,8 @@ export default {
             const elevation = mountainFeature.properties?.elevation
             if (!name) return
 
-            const coords = mountainFeature.geometry.coordinates
+            // Peaks (and clusters, drawn at their highest peak) are always points
+            const coords = (mountainFeature.geometry as GeoJSON.Point).coordinates
             const label = peakLabel(name, elevation)
 
             updateRoute({

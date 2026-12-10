@@ -4,7 +4,6 @@
   ],
   "exclude": [
     "node_modules/*",
-    "__sapper__/*",
     "public/*",
     "out/*"
   ],
@@ -20,8 +19,8 @@
     "sourceMap": true,
     "noImplicitAny": false,
     "target": "ES2022",
-    "importsNotUsedAsValues": "remove",
-    "preserveValueImports": false,
-    "verbatimModuleSyntax": false
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "noEmit": true
   }
 }

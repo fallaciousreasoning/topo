@@ -7,7 +7,8 @@
     "build": "npm run build:tailwind && vite build && npm run build:seo",
     "dev": "vite",
     "start": "sirv public",
-    "test": "tsx --test $(find src -name '*.test.ts' ! -name '*.e2e.test.ts')",
+    "test": "npm run -s typecheck && tsx --test $(find src -name '*.test.ts' ! -name '*.e2e.test.ts')",
+    "typecheck": "tsc -p .",
     "test:sync": "tsx --test src/sync/sync.e2e.test.ts",
     "build:seo": "tsx scripts/build-seo.ts",
     "dev:vercel": "tsx scripts/build-seo.ts --dev && npx vercel dev"

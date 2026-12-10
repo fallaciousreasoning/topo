@@ -6,7 +6,9 @@ export interface PeakProperties {
     elevation: number
     /** The peak's own position - a cluster is drawn here rather than at its centroid. */
     geometry: GeoJSON.Point
-    [key: string]: unknown
+    source: 'climbnz' | 'gazetteer'
+    /** climbnz link, for climbnz peaks. */
+    id?: string
 }
 
 /**

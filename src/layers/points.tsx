@@ -67,7 +67,7 @@ export default {
       if (!feature) return;
 
       const name = feature.properties?.name;
-      const coords = feature.geometry.coordinates;
+      const coords = (feature.geometry as GeoJSON.Point).coordinates;
 
       updateRoute({
         page: locationPage(coords[1], coords[0], name)
@@ -112,13 +112,7 @@ export default {
             type: "circle",
             source: "points",
             paint: {
-              "circle-radius": {
-                stops: [
-                  [10, 4],
-                  [13, 6],
-                  [16, 8],
-                ],
-              },
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 13, 6, 16, 8],
               "circle-color": ["get", "color"],
               "circle-stroke-width": 2,
               "circle-stroke-color": "#ffffff",

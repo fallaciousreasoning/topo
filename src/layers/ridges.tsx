@@ -5,6 +5,7 @@ import Source from "../map/Source";
 import { usePromise } from "../hooks/usePromise";
 import { sizeBasedVisibility } from "./labelSizing";
 import { loadNamedFeatures } from "../data/namedFeatures";
+import type { ExpressionSpecification } from "maplibre-gl";
 
 
 // Scales text to roughly fit within the feature's own on-screen length, using the
@@ -46,9 +47,9 @@ const MAX_SIZING_LENGTH_KM = 8
 // interpolate/step, not buried under another operator like min/max - so clamping
 // happens inside each stop's own output expression instead of wrapping the whole
 // interpolate (same pattern as glaciers.tsx).
-const fitLineTextSizeAtZoom = (zoom: number, shrink = 1) => ['max', MIN_TEXT_SIZE, ['min', MAX_TEXT_SIZE,
+const fitLineTextSizeAtZoom = (zoom: number, shrink = 1): ExpressionSpecification => ['max', MIN_TEXT_SIZE, ['min', MAX_TEXT_SIZE,
     ['*', shrink, ['/', ['*', ['min', ['get', 'lengthKm'], MAX_SIZING_LENGTH_KM], SIZE_TO_FONT_K * Math.pow(2, zoom)], ['length', ['get', 'name']]]],
-]] as const
+]]
 
 // Small spurs only reveal themselves once zoomed in close. Everything hides
 // below zoom 10 except the Southern Alps itself (168km after simplification,

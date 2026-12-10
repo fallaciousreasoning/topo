@@ -1,4 +1,4 @@
-import type { FilterSpecification } from "maplibre-gl";
+import type { ExpressionSpecification } from "maplibre-gl";
 
 const METERS_PER_PIXEL_AT_Z0_EQUATOR = 156543.03392
 const REPRESENTATIVE_COS_LAT = Math.cos(43.5 * Math.PI / 180) // NZ features cluster around -42 to -44
@@ -16,8 +16,8 @@ const PIXELS_PER_KM_AT_Z0 = 1000 / (METERS_PER_PIXEL_AT_Z0_EQUATOR * REPRESENTAT
  * needs to be baked into each stop's own output (via `multiplier`) rather
  * than wrapping the result of this function in something else.
  */
-export function realWorldPixels(sizeKmExpression: unknown, multiplier = 1, zoomLow = 0, zoomHigh = 22) {
-    const at = (zoom: number) => ['*', multiplier, ['*', sizeKmExpression, PIXELS_PER_KM_AT_Z0 * Math.pow(2, zoom)]]
+export function realWorldPixels(sizeKmExpression: number | ExpressionSpecification, multiplier = 1, zoomLow = 0, zoomHigh = 22): ExpressionSpecification {
+    const at = (zoom: number): ExpressionSpecification => ['*', multiplier, ['*', sizeKmExpression, PIXELS_PER_KM_AT_Z0 * Math.pow(2, zoom)]]
     return ['interpolate', ['exponential', 2], ['zoom'], zoomLow, at(zoomLow), zoomHigh, at(zoomHigh)]
 }
 
@@ -36,9 +36,9 @@ export function realWorldPixels(sizeKmExpression: unknown, multiplier = 1, zoomL
 export function sizeBasedVisibility(
     sizeProperty: string,
     sizeStops: [size: number, minzoom: number][],
-): FilterSpecification {
+): ExpressionSpecification {
     const interpolateArgs = sizeStops.flatMap(([size, minzoom]) => [size, minzoom]) as number[]
-    const revealZoom = [
+    const revealZoom: ExpressionSpecification = [
         'interpolate', ['linear'], ['get', sizeProperty],
         ...interpolateArgs,
     ]
@@ -46,5 +46,5 @@ export function sizeBasedVisibility(
     return ['any',
         ['!', ['has', sizeProperty]],
         ['>=', ['zoom'], revealZoom],
-    ] as unknown as FilterSpecification
+    ]
 }

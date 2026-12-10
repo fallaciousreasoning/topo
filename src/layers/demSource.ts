@@ -24,7 +24,6 @@ const elevationData =
 
 export const { encoding: elevationEncoding, scheme: elevationScheme } = elevationData
 export const maxContourZoom = 20
-export const minContourZoom = 6
 
 export const demSource = new contours.DemSource({
     encoding: elevationEncoding,
@@ -36,7 +35,6 @@ export const demSource = new contours.DemSource({
     worker: true,
     cacheSize: 512,
     timeoutMs: 30000,
-    minzoom: minContourZoom
 })
 
 demSource.setupMaplibre(protocols)
