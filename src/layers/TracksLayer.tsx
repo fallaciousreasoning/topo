@@ -5,7 +5,7 @@ import db from '../caches/indexeddb'
 import { useParams, useRouteUpdater } from '../routing/router'
 import { buildFullCoordinates } from '../tracks/trackUtils'
 import { useMap } from '../map/Map'
-import { useLayerHandler } from '../hooks/useLayerClickHandler'
+import { useLayerHandler, usePointerCursor } from '../hooks/useLayerClickHandler'
 import Source from '../map/Source'
 import Layer from '../map/Layer'
 import { useIsItemVisible } from '../sync/tagVisibility'
@@ -14,6 +14,10 @@ import { trackPage } from "../routing/routes";
 import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+const HIT_LAYER = 'user-tracks-hit'
+/** Pixels - the drawn line is 3px, which is hard to hit, especially with a finger. */
+const HIT_WIDTH = 16
 
 function TracksLayer() {
   const { map } = useMap()
@@ -42,10 +46,11 @@ function TracksLayer() {
     source?.setData(geojson)
   }, [map, geojson])
 
-  useLayerHandler('click', 'user-tracks-line', React.useCallback(e => {
+  useLayerHandler('click', HIT_LAYER, React.useCallback(e => {
     const id = e.features?.[0]?.properties?.id
     if (id != null) updateRoute({ page: trackPage(id) })
   }, [updateRoute]))
+  usePointerCursor(HIT_LAYER)
 
   return (
     <Source id="user-tracks" spec={{ type: 'geojson', data: EMPTY }}>
@@ -58,6 +63,19 @@ function TracksLayer() {
             'line-color': ['get', 'color'],
             'line-width': 3,
             'line-opacity': 0.6,
+          },
+        }}
+      />
+      {/* Invisible and wider than the drawn line, so a track is easy to tap */}
+      <Layer
+        layer={{
+          id: HIT_LAYER,
+          type: 'line',
+          source: 'user-tracks',
+          paint: {
+            'line-color': '#000',
+            'line-width': HIT_WIDTH,
+            'line-opacity': 0,
           },
         }}
       />
