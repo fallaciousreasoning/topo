@@ -11,7 +11,8 @@
     "typecheck": "tsc -p .",
     "test:sync": "tsx --test src/sync/sync.e2e.test.ts",
     "build:seo": "tsx scripts/build-seo.ts",
-    "dev:vercel": "tsx scripts/build-seo.ts --dev && npx vercel dev"
+    "dev:vercel": "tsx scripts/build-seo.ts --dev && npx vercel dev",
+    "postinstall": "patch-package"
   },
   "devDependencies": {
     "@types/human-date": "1.4.0",
@@ -20,6 +21,7 @@
     "@types/react-dom": "19.2.3",
     "autoprefixer": "10.4.13",
     "fake-indexeddb": "^6.2.8",
+    "patch-package": "^8.0.0",
     "postcss": "8.4.21",
     "postcss-cli": "10.1.0",
     "tailwindcss": "3.2.7",
