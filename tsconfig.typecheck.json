@@ -1,0 +1,10 @@
+{
+  // Vercel compiles api/*.ts with tsconfig.json, and only emits CommonJS when
+  // that file leaves `module` unset - setting it there ships ESM that Node
+  // loads as CommonJS, and every function 500s. So `module` lives here, for
+  // `npm run typecheck` (import.meta needs ES2020+).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext"
+  }
+}

@@ -19,7 +19,6 @@
     "sourceMap": true,
     "noImplicitAny": false,
     "target": "ES2022",
-    "module": "ESNext",
     "skipLibCheck": true,
     "noEmit": true
   }

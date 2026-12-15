@@ -8,7 +8,7 @@
     "dev": "vite",
     "start": "sirv public",
     "test": "npm run -s typecheck && tsx --test $(find src -name '*.test.ts' ! -name '*.e2e.test.ts')",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
     "test:sync": "tsx --test src/sync/sync.e2e.test.ts",
     "build:seo": "tsx scripts/build-seo.ts",
     "dev:vercel": "tsx scripts/build-seo.ts --dev && npx vercel dev",
