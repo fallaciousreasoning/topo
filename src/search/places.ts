@@ -1,5 +1,6 @@
 import { getHuts } from "../data/huts";
-import { getMountains } from "../data/mountains";
+import { loadMountains } from "../data/mountains";
+import { withTimeout } from "../utils/timeout";
 import { cachedJson } from "../data/json";
 import { loadNamedFeatures, namedFeatureDatasets, type NamedFeatureDatasetId } from "../data/namedFeatures";
 import db from "../caches/indexeddb";
@@ -38,7 +39,9 @@ export const getPlaces = () => {
     if (!placesPromise) {
         placesPromise = makePlacesPromise([
             () => getHuts().then(huts => huts.map((h): Place => ({ name: h.name, lat: h.lat, lon: h.lon, type: 'hut' }))),
-            () => getMountains().then(mountains => Object.entries(mountains)
+            // loadMountains, not getMountains: a failed load must count as failed here, or the
+            // place list would be memoized without any peaks for the rest of the session.
+            () => loadMountains().then(mountains => Object.entries(mountains)
                 .filter(([, m]) => m.latlng?.length && m.name)
                 .map(([href, m]): Place => ({ name: m.name, lat: m.latlng![0], lon: m.latlng![1], type: 'peak', href }))),
             () => cachedJson<Place[]>(placesUrl),
@@ -75,7 +78,9 @@ export const findPlaceByExactName = async (name: string): Promise<Place | undefi
 
 /** The saved point or place within 100m of lat/lon, preferring saved points. */
 export const findPlace = async (lat: number, lon: number) => {
-    const closestSavedPoint = closestPlace(lat, lon, (await db.getPoints()).map(pointToPlace), 0.1)
+    // Time-limited: IndexedDB can hang while another instance of the app blocks it (see withTimeout).
+    const points = await withTimeout(db.getPoints(), 5000, [])
+    const closestSavedPoint = closestPlace(lat, lon, points.map(pointToPlace), 0.1)
     if (closestSavedPoint) return closestSavedPoint
 
     return closestPlace(lat, lon, await getPlaces(), 0.1)

@@ -27,7 +27,15 @@ import { setSelectedShape } from "../utils/selectedShapeSignal";
 import DescriptionText from "../components/DescriptionText";
 import { imageSrc } from "../utils/images";
 import { findPlaceUrl } from "../seo/placeLink";
-import { DEFAULT_ITEM_COLOR } from "../tracks/itemDisplay";
+import { DEFAULT_ITEM_COLOR, pointName } from "../tracks/itemDisplay";
+import { getDistance } from "../utils/distance";
+import { withTimeout } from "../utils/timeout";
+
+/** How close (km) a saved point must be to a peak/hut to count as that place, whatever its name. */
+const SAVED_POINT_PLACE_KM = 0.02;
+
+/** How long to wait for the saved-point and place lookups before showing what we have. */
+const LOOKUP_TIMEOUT_MS = 5000;
 
 const joinBits = (bits: (string | number | boolean | null | undefined)[]) => bits
     .filter(b => b)
@@ -72,14 +80,27 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
     if (!map) return;
 
     const zoom = map.getZoom();
+    // A slower lookup for an earlier tap mustn't overwrite this one.
+    let cancelled = false;
+    // Don't leave the previous location's details up while this one loads -
+    // show the tapped name straight away.
+    setPlace(name ? { name } : null);
+    setExistingPoint(null);
+    setElevation(null);
+    setSlopeAngle(null);
 
+    // Each lookup is time-limited: IndexedDB can hang outright (rather than
+    // fail) while another instance of the app - typically a frozen background
+    // PWA - blocks it from opening, and a place-data fetch can stall. Either
+    // used to leave this panel stuck on a bare "Location" heading.
     Promise.all([
       // Check for saved point
-      db.findPointByCoordinates(lng, lat).catch(() => null),
+      withTimeout(db.findPointByCoordinates(lng, lat), LOOKUP_TIMEOUT_MS, null),
       // Find underlying place (mountain, hut, etc.) excluding saved points
-      getPlaces().then(places => closestPlace(lat, lng, places, 0.1)).catch(() => null),
+      withTimeout(getPlaces().then(places => closestPlace(lat, lng, places, 0.1)), LOOKUP_TIMEOUT_MS, null),
     ])
       .then(([point, underlyingPlace]) => {
+        if (cancelled) return;
         // closestPlace is a blind nearest-neighbour lookup within 100m, with no
         // idea whether it's actually the feature that was clicked - a lake's
         // centroid, for instance, can easily be nearer to an unrelated place
@@ -92,20 +113,26 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
         const isSamePlace = !!underlyingPlace && !!name &&
           (underlyingPlace.name === name ||
             (!hasRealShape(underlyingPlace) && name.startsWith(underlyingPlace.name)));
-        const resolvedPlace = !name || isSamePlace ? underlyingPlace : undefined;
+        // A saved point sitting right on a peak/hut (it was saved from that
+        // place's view, so it has the same coordinates) is that place, however
+        // the user has since renamed it ("Aspiring trip", ...) - keep showing
+        // the place's own info (routes, hut details) alongside their notes.
+        const isSavedOnPlace = !!point && !!underlyingPlace && !hasRealShape(underlyingPlace) &&
+          getDistance(lat, lng, underlyingPlace.lat, underlyingPlace.lon) < SAVED_POINT_PLACE_KM;
+        const resolvedPlace = !name || isSamePlace || isSavedOnPlace ? underlyingPlace : undefined;
 
-        const position = terrainPosition(resolvedPlace, lat, lng);
-        return Promise.all([
-          terrainAt(position.lat, position.lon, zoom),
-          resolvedPlace ?? (name ? { name } : null),
-          point,
-        ]);
-      })
-      .then(([{ elevation: elevationValue, slope: slopeValue }, placeData, point]) => {
-        setElevation(elevationValue);
-        setSlopeAngle(slopeValue);
+        const placeData = resolvedPlace ?? (name ? { name } : null);
         setPlace(placeData);
-        setExistingPoint(point);
+        setExistingPoint(point ?? null);
+
+        // Elevation/slope can take a while (DEM tile fetches, retried at lower
+        // zooms) - show the place without waiting for them.
+        const position = terrainPosition(resolvedPlace, lat, lng);
+        terrainAt(position.lat, position.lon, zoom).then(({ elevation, slope }) => {
+          if (cancelled) return;
+          setElevation(elevation);
+          setSlopeAngle(slope);
+        });
 
         // Outline the actual shape (see SelectedShapeHighlight) instead of
         // just a pin, whenever the resolved place has real polygon/line
@@ -129,6 +156,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
           // already have an exact name for it - fall back to a name-only
           // lookup just for the shape.
           findPlaceByExactName(name).then(exact => {
+            if (cancelled) return;
             setSelectedShape(lat, lng, exact && hasRealShape(exact) ? exact.geometry! : null);
           });
         }
@@ -136,12 +164,16 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
         // Fetch full hut details if this is a hut
         if (placeData?.type === "hut" && placeData?.name) {
           getHutByName(placeData.name).then(hutData => {
-            setHut(hutData);
+            if (!cancelled) setHut(hutData);
           });
         } else {
           setHut(null);
         }
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [lat, lng, map, name]);
 
   useEffect(() => {
@@ -159,6 +191,10 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
   const isHut = place?.type === "hut";
   const isMountain = place?.type === "peak" && place?.href;
   const mountain = isMountain && place?.href ? (mountains[place.href] as Mountain | undefined) : null;
+
+  // A saved point keeps its own name as the heading, even when the place
+  // underneath it (shown below) is called something else.
+  const title = existingPoint ? pointName(existingPoint) : place?.name;
 
   const { share: shareItem, label: shareLabel } = useShareItem();
 
@@ -235,13 +271,13 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
   });
 
   const handleShare = async () => {
-    const title = place?.name || "Location";
+    const shareTitle = title || "Location";
     if (placeUrl && !existingPoint) {
-      await shareLocation(title, placeUrl);
+      await shareLocation(shareTitle, placeUrl);
       return;
     }
-    const url = `${window.location.origin}${window.location.pathname}#page=${locationPage(lat, lng, place?.name)}&lat=${lat}&lon=${lng}`;
-    await shareLocation(title, url);
+    const url = `${window.location.origin}${window.location.pathname}#page=${locationPage(lat, lng, title)}&lat=${lat}&lon=${lng}`;
+    await shareLocation(shareTitle, url);
   };
 
   return (
@@ -260,8 +296,11 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
             onClick={sheet?.toggleExpanded}
           >
             {sheet && <Chevron up={!sheet.isExpanded} />}
-            {huntingBlock ? `Hunting: ${huntingBlock.name}` : place?.name ?? "Location"}
+            {huntingBlock ? `Hunting: ${huntingBlock.name}` : title ?? "Location"}
           </h3>
+          {existingPoint && place?.name && !title?.startsWith(place.name) && (
+            <div className="text-sm text-gray-600">{place.name}</div>
+          )}
           <div className="text-xs text-gray-500">
             {round(lat, 6)}, {round(lng, 6)}
             <LocationStats
