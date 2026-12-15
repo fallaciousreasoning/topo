@@ -267,7 +267,7 @@ const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: st
         `<meta property="og:title" content="${esc(detail.name)}">`,
         `<meta property="og:description" content="${esc(description)}">`,
         `<meta property="og:url" content="${esc(canonicalUrl)}">`,
-        // Map card rendered by api/og.mts.
+        // Map card rendered by api/og/index.ts.
         `<meta property="og:image" content="${esc(imageUrl)}">`,
         `<meta property="og:image:type" content="image/jpeg">`,
         `<meta property="og:image:width" content="1200">`,
