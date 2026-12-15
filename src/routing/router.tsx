@@ -35,6 +35,15 @@ const defaultRouteParams: RouteParams = {
  */
 export const pageAliases = createPageAliases();
 
+/** The app's own title (index.html), for every page without one of its own. */
+const DEFAULT_TITLE = "NZ Topo";
+
+/**
+ * Tab titles for particular pages - a server-rendered /place page's title ("Mueller Hut · Hut ·
+ * NZ Topo") belongs to that place's page, not to whatever's opened after it (see src/seo/boot.ts).
+ */
+export const pageTitles = new Map<string, string>();
+
 interface RouterContext {
   params: RouteParams;
   update: (update: Partial<RouteParams>, replace?: boolean) => void;
@@ -107,6 +116,10 @@ export const Context = (props: React.PropsWithChildren) => {
     }
     setParams(updated);
   };
+
+  useEffect(() => {
+    document.title = (params.page && pageTitles.get(params.page)) || DEFAULT_TITLE;
+  }, [params.page]);
 
   useEffect(() => {
     // Back/forward, and anything that still sets the hash (a pasted old-style link, a sync share

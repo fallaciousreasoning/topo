@@ -8,7 +8,7 @@
  * so this is synchronous. When the page came from the service worker's cached app shell instead
  * (offline), it's looked up from the same detail files the server uses.
  */
-import { pageAliases } from '../routing/router'
+import { pageAliases, pageTitles } from '../routing/router'
 import { readUrl } from '../routing/url'
 import { DetailShard, lookupDetail, routeFor } from './records'
 import { parsePlacePath } from './urls'
@@ -52,6 +52,9 @@ export const applyPlacePath = (): 'static' | undefined => {
     if (route && isCrawler()) return 'static'
     if (route) {
         showPlace(route, location.pathname)
+        // Keep the server-rendered title for as long as this place is what's open.
+        const page = readUrl(new URL('/#' + route, location.origin)).params.page
+        if (page) pageTitles.set(page, document.title)
         return
     }
 
