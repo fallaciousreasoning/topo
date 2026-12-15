@@ -194,3 +194,14 @@ export async function GET(req: Request) {
         return render(detail, false)
     }
 }
+
+// Link previews built on the sender's phone (Messenger's encrypted chats, and
+// similar) check the image with HEAD before fetching it, and drop it on a 405.
+// Same status and headers as GET, with the real Content-Length but no body.
+export async function HEAD(req: Request) {
+    const res = await GET(req)
+    const body = await res.arrayBuffer()
+    const headers = new Headers(res.headers)
+    headers.set('Content-Length', String(body.byteLength))
+    return new Response(null, { status: res.status, headers })
+}
