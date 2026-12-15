@@ -4,6 +4,7 @@ import Card from "./Card";
 import { Mountain } from "../data/mountains";
 import { useRouteUpdater } from "../routing/router";
 import { locationPage } from "../routing/routes";
+import { formatUrl } from "../routing/url";
 
 export default function MountainCard(props: { mountain: Mountain }) {
     const routes = allRoutes(props.mountain)
@@ -20,7 +21,9 @@ export default function MountainCard(props: { mountain: Mountain }) {
         updateRoute({ lat, lon, page });
     };
 
-    const href = page ? `#page=${page}` : '#';
+    const href = page && props.mountain.latlng
+        ? formatUrl({ page, lat: props.mountain.latlng[0], lon: props.mountain.latlng[1] })
+        : undefined;
 
     return <a className="text-black no-underline hover:shadow"
         href={href}

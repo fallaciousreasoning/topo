@@ -224,6 +224,27 @@ const maybeConserve = (normal, conservative) => {
 };
 
 // Map regexes to a strategy.
+// Page loads. Every page of the app is the same HTML (the router reads the path and query), so
+// rather than caching a copy per URL - one for every map position ever opened from a link - only
+// the plain app shell is kept, under '/', and stands in for any page when the network can't.
+// Server-rendered /place pages work from the shell too (src/seo/boot.ts looks the place up).
+const navigation = async e => {
+  const url = new URL(e.request.url);
+  const fetchPromise = fetch(e.request).then(r => url.pathname === '/' ? cache('/', r) : r);
+  e.waitUntil(fetchPromise.catch(() => {}));
+
+  const timedOut = Symbol('timedOut');
+  const timeout = new Promise(resolve => setTimeout(resolve, NETWORK_TIMEOUT_MS, timedOut));
+  try {
+    const result = await Promise.race([fetchPromise, timeout]);
+    if (result !== timedOut) return result;
+  } catch {
+    return caches.match('/');
+  }
+  // Slow network: whichever of it and the cached shell answers first.
+  return Promise.any([fetchPromise, caches.match('/').then(r => r || Promise.reject())]).catch(() => undefined);
+};
+
 const rules = {
   // Lookup data (huts, peaks, places...) is served from cache straight away and refreshed in the
   // background. Network-first meant every location lookup waited on the network, which on a weak
@@ -276,6 +297,11 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method === 'POST' && url.pathname === '/share-target/') {
     e.respondWith(Response.redirect('/?share-target=gpx', 303));
     e.waitUntil(handleShareTarget(e.request));
+    return;
+  }
+
+  if (e.request.method === 'GET' && e.request.mode === 'navigate' && url.origin === self.location.origin) {
+    e.respondWith(withFallback(e, navigation(e)));
     return;
   }
 

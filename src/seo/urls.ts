@@ -102,8 +102,10 @@ export const detailPath = (kind: PlaceKind, id: string) => `/seo/detail/${kind}-
 export const peakLabel = (name: string, elevation?: number) =>
     elevation && elevation > 0 ? `${name} (${elevation}m)` : name
 
-/** The hash route (without '#') that opens this location in the app - the same
- * `page=location/...` route clicking it on the map produces. */
+/** The route that opens this location in the app - the same `page=location/...`
+ * page clicking it on the map produces - in the old hash-param form (no '#'),
+ * which is what the `topo-route` meta tag carries. legacyRouteToUrl
+ * (src/routing/url.ts) turns it into a URL. */
 export const locationRoute = (lat: number, lon: number, label: string, zoom = 14) => {
     const params = new URLSearchParams()
     params.set('lat', String(lat))

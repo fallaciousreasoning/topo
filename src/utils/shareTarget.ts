@@ -55,9 +55,8 @@ export async function consumeSharedGPXFiles(): Promise<void> {
   }
 
   if (summaries.length > 0) {
-    const hashParams = new URLSearchParams(location.hash.substring(1));
-    hashParams.set('page', 'tracks');
-    location.hash = hashParams.toString();
+    // An old-style hash route - the router still reads those, and merges it into the current view.
+    location.hash = 'page=tracks';
     alert(`Successfully imported ${summaries.join(', ')}`);
   }
   if (errors.length > 0) alert(`Failed to import shared GPX:\n${errors.join('\n')}`);

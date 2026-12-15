@@ -5,8 +5,8 @@
  * own index.html, with a real <title>/description/canonical/OG tags/JSON-LD
  * in the head and a plain-HTML summary of the feature in the body. The app
  * boots on top of it: src/seo/boot.ts reads the `topo-route` meta tag and
- * swaps the URL for the equivalent `/#page=location/...` hash route, and
- * React then replaces the body. No user-agent sniffing, so there's nothing
+ * opens that place on the map, keeping this /place URL in the address bar,
+ * and React then replaces the body. No user-agent sniffing, so there's nothing
  * to keep in sync with a list of bots.
  *
  * Data comes from the static files scripts/build-seo.ts writes into the same
@@ -18,6 +18,7 @@ import {
     capitalise, Detail, DetailShard, hutCategory, IndexRow, LOCALITY_TYPES, lookupDetail, placeTypeLabel, routeFor, typeLabel,
 } from '../src/seo/records'
 import { parsePlacePath, PlaceKind, placePath, placeUrl, SITE_ORIGIN } from '../src/seo/urls'
+import { legacyRouteToUrl } from '../src/routing/url'
 
 type Request = IncomingMessage & { query?: Record<string, string | string[]> }
 
@@ -205,7 +206,9 @@ const renderBody = (detail: Detail, route: string, nearby: { row: IndexRow, km: 
     parts.push(`<nav class="crumbs"><a href="/">NZ Topo</a> › ${section}</nav>`)
     parts.push(`<h1>${esc(detail.name)}</h1>`)
     parts.push(`<p class="sub">${sub}</p>`)
-    parts.push(`<a class="open" href="/#${esc(route)}">Open ${esc(detail.name)} on the topo map</a>`)
+    // For anyone without JavaScript (with it, this page already is the map) - the same place as a
+    // plain map location, which isn't a page worth crawling.
+    parts.push(`<a class="open" href="${esc(legacyRouteToUrl(route))}" rel="nofollow">Open ${esc(detail.name)} on the topo map</a>`)
 
     if (detail.kind === 'hut') {
         if (detail.image) parts.push(`<img src="${esc(detail.image)}" alt="${esc(detail.name)}" loading="lazy">`)

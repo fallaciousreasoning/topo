@@ -13,6 +13,10 @@
     {
       "source": "/og/place/(.*)",
       "destination": "/api/og?path=$1"
+    },
+    {
+      "source": "/:root(about|downloads|join|location|menu|mountains|point|points|preview|routes|search|settings|tag|tag-list|tags|track|tracks)/:rest*",
+      "destination": "/index.html"
     }
   ]
 }

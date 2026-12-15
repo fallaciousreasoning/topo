@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useRouteUpdater } from "../routing/router";
+import { pageAliases, useParams, useRouteUpdater } from "../routing/router";
 import { locationPage, pointPage } from "../routing/routes";
 import { useMap } from "../map/Map";
 import { terrainAt } from "../layers/terrainAt";
@@ -63,6 +63,7 @@ function Pitches({ pitches }: { pitches: MountainPitch[] }) {
 
 function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: string }) {
   const updateRoute = useRouteUpdater();
+  const page = useParams().page;
   const sheet = useSheet();
   const { map } = useMap();
   const [elevation, setElevation] = useState<number | null>(null);
@@ -203,6 +204,7 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
   // points (that keeps the sync share / plain map link).
   const [placeUrl, setPlaceUrl] = useState<string | null>(null);
   const [placeUrlCopied, setPlaceUrlCopied] = useState(false);
+  const [placeUrlName, setPlaceUrlName] = useState<string | null>(null);
   useEffect(() => {
     setPlaceUrl(null);
     if (existingPoint || !place?.name) return;
@@ -214,12 +216,28 @@ function LocationInfo({ lat, lng, name }: { lat: number; lng: number; name?: str
       climbnzNid: place.href ? mountains[place.href]?.nid : undefined,
       kind: place.type === "hut" ? "hut" : undefined,
     }).then(url => {
-      if (!cancelled) setPlaceUrl(url);
+      if (!cancelled) {
+        setPlaceUrl(url);
+        setPlaceUrlName(place.name);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [place, existingPoint, lat, lng, mountains]);
+
+  // Show the place's own URL in the address bar too, so copying it from there hands out the same
+  // indexable link as the share buttons (see pageAliases in routing/router.tsx).
+  // Only when the link is for the very place this page names - `place` and `placeUrl` lag a
+  // step behind a change of page while they're looked up.
+  useEffect(() => {
+    const bare = (n?: string | null) => n?.replace(/\s*\(\d+m\)\s*$/, "").trim();
+    if (!placeUrl || !page || !name || bare(name) !== bare(placeUrlName)) return;
+    const path = new URL(placeUrl).pathname;
+    if (pageAliases.pathFor(page) === path) return;
+    pageAliases.set(page, path);
+    updateRoute({}, true);
+  }, [placeUrl, placeUrlName, page, name]);
 
   const handleSavePoint = async () => {
     const baseNameFromPlace = place?.name?.replace(/\s*\(\d+m\)\s*$/, "").trim() || null;

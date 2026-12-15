@@ -319,7 +319,7 @@ const main = async () => {
 
     await writeSitemaps([['huts', hutResult.details], ['mountains', mountainDetails], ['places', placeDetails]])
     await writeFile(join(DIST, 'robots.txt'),
-        'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /seo/\n\nSitemap: https://topos.nz/sitemap.xml\n')
+        'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /seo/\nDisallow: /location/\n\nSitemap: https://topos.nz/sitemap.xml\n')
     console.log('Done.')
 }
 

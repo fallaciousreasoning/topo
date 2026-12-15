@@ -5,6 +5,7 @@ import { useRouteUpdater } from '../routing/router'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { Hut } from '../data/huts'
 import { locationPage } from "../routing/routes";
+import { formatUrl } from '../routing/url';
 
 // Match both NZMG (J34) and Topo50 (BW18) formats
 const mapRefRegex = /([a-zA-z]{1,2}\d{0,2}\s?\d{2,3}\s?\d{2,3})/gim
@@ -32,7 +33,7 @@ export default function TopoText({ text, huts }: { text?: string, huts?: Hut[] }
             const latlng = convertTopo50ReferenceToLatLng(part) ?? convertNZMGReferenceToLatLng(part)
             if (latlng) {
                 result.push(
-                    <a key={key++} href={`#page=${locationPage(latlng[0], latlng[1], part)}`} onClick={e => {
+                    <a key={key++} href={formatUrl({ page: locationPage(latlng[0], latlng[1], part), lat: latlng[0], lon: latlng[1] })} onClick={e => {
                         e.preventDefault()
                         updateRoute({ page: locationPage(latlng[0], latlng[1], part), lat: latlng[0], lon: latlng[1] })
                     }}>
@@ -53,7 +54,7 @@ export default function TopoText({ text, huts }: { text?: string, huts?: Hut[] }
                     const lat = parseFloat(hut.lat as any)
                     const lon = parseFloat(hut.lon as any)
                     result.push(
-                        <a key={key++} href={`#page=${locationPage(lat, lon, seg)}`} onClick={e => {
+                        <a key={key++} href={formatUrl({ page: locationPage(lat, lon, seg), lat, lon })} onClick={e => {
                             e.preventDefault()
                             updateRoute({ page: locationPage(lat, lon, seg), lat, lon })
                         }}>
