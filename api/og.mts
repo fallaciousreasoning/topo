@@ -11,8 +11,12 @@
  */
 import { ImageResponse } from '@vercel/og'
 import sharp from 'sharp'
-import { Detail, DetailShard, lookupDetail, typeLabel, zoomFor } from '../src/seo/records'
-import { parsePlacePath } from '../src/seo/urls'
+// This one function is an ES module (.mts), as @vercel/og is ESM-only and
+// Vercel's runtime won't require() it from CommonJS. The src/ modules still
+// compile to CommonJS, so their imports need explicit .js extensions.
+import type { Detail, DetailShard } from '../src/seo/records.js'
+import { lookupDetail, typeLabel, zoomFor } from '../src/seo/records.js'
+import { parsePlacePath } from '../src/seo/urls.js'
 
 // Same public key as src/layers/config.ts - not imported from there, as that
 // module pulls in maplibre-gl.
