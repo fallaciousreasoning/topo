@@ -1,8 +1,9 @@
 import { createCompositeLayer } from "../caches/compositeProtocol";
 import { BaseLayerDefinition, LINZ_BASEMAPS_KEY } from "./config";
+import { DEM_HILLSHADE_FALLBACK } from "../caches/demHillshade";
 
 // TODO: Work out how to reuse the hillshade tiles
-const hillshadeUrl = `https://basemaps.linz.govt.nz/v1/tiles/geographx-nz-dem-2012-8m/WebMercatorQuad/{z}/{x}/{y}.webp?api=${LINZ_BASEMAPS_KEY}`;
+const hillshadeUrl = `https://basemaps.linz.govt.nz/v1/tiles/geographx-nz-dem-2012-8m/WebMercatorQuad/{z}/{x}/{y}.webp?api=${LINZ_BASEMAPS_KEY}${DEM_HILLSHADE_FALLBACK}`;
 
 /** Raw (uncomposited) topo50 tile URL, used for direct viewport downloads. */
 export const topo50Url = `https://basemaps.linz.govt.nz/v1/tiles/nz-topo50-new-zealand-mainland-gridless/WebMercatorQuad/{z}/{x}/{y}.webp?api=${LINZ_BASEMAPS_KEY}`;

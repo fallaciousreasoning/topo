@@ -9,6 +9,8 @@
 // fail the build.
 import cacher from './opfs'
 import { isRasterUrl, loadRasterTileWithFallback } from './rasterFallback'
+import { DEM_HILLSHADE_FALLBACK, renderHillshadeFromCachedDem } from './demHillshade'
+import { parseTileUrl } from './tileUrl'
 import { shouldRaceCacheAndNetwork } from '../utils/device'
 
 export interface CompositeRequest {
@@ -86,10 +88,31 @@ async function fetchTile(url: string, shouldCache: boolean, signal: AbortSignal)
 
     try {
         const res = await fetch(url, { signal })
-        return await res.arrayBuffer()
+        if (!res.ok) return null
+        const data = await res.arrayBuffer()
+        // A 204 (no data at this tile) can't be decoded - treat it as missing.
+        return data.byteLength > 0 ? data : null
     } catch {
         return null
     }
+}
+
+// Loads one layer of the composite as a bitmap. A url marked DEM_HILLSHADE_FALLBACK (the
+// live-only LINZ hillshade) is rendered from cached elevation data when it can't be fetched,
+// which is what keeps the raster topo maps shaded offline.
+async function loadLayer(url: string, shouldCache: boolean, signal: AbortSignal): Promise<ImageBitmap | null> {
+    const buffer = await fetchTile(url, shouldCache, signal)
+    if (buffer) {
+        try {
+            return await createImageBitmap(new Blob([buffer]))
+        } catch {
+            // undecodable - fall through to the DEM fallback, if any
+        }
+    }
+    if (signal.aborted || !url.endsWith(DEM_HILLSHADE_FALLBACK)) return null
+    const coords = parseTileUrl(url)
+    if (!coords) return null
+    return renderHillshadeFromCachedDem(coords.z, coords.x, coords.y).catch(() => null)
 }
 
 const controllers = new Map<string, AbortController>()
@@ -119,18 +142,20 @@ self.addEventListener('message', async (event: MessageEvent<CompositeRequest | A
 
     try {
         const activeUrls = alpha === 0 ? urls.slice(0, 1) : urls
-        const buffers = await Promise.all(activeUrls.map((u, i) => fetchTile(u, cacheFlags[i], controller.signal)))
+        const bitmaps = await Promise.all(activeUrls.map((u, i) => loadLayer(u, cacheFlags[i], controller.signal)))
 
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+            bitmaps.forEach(b => b?.close())
+            return
+        }
 
         const canvas = new OffscreenCanvas(256, 256)
         const ctx = canvas.getContext('2d')!
         ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-        for (let i = 0; i < buffers.length; i++) {
-            const buffer = buffers[i]
-            if (!buffer) continue
-            const bitmap = await createImageBitmap(new Blob([buffer]))
+        for (let i = 0; i < bitmaps.length; i++) {
+            const bitmap = bitmaps[i]
+            if (!bitmap) continue
             if (i === 0) {
                 ctx.globalCompositeOperation = 'source-over'
                 ctx.globalAlpha = 1
