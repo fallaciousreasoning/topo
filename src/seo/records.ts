@@ -13,8 +13,8 @@ interface BaseDetail {
     /** URL path of the canonical page for this feature, when it isn't this one
      * (a gazetteer peak that's the same mountain as a climbnz page). */
     canonical?: string
-    /** Listed in the sitemap / indexable. Thin or out-of-area entries render
-     * (so links work) but are marked noindex. */
+    /** Listed in the sitemap and offered as a "nearby" link. Thin or out-of-area
+     * entries still render (so links work) but aren't promoted. */
     indexed: boolean
 }
 

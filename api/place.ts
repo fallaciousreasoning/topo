@@ -255,7 +255,7 @@ const renderBody = (detail: Detail, route: string, nearby: { row: IndexRow, km: 
     return `${STYLE}<main id="seo">${parts.join('\n')}</main>`
 }
 
-const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: string, description: string, indexed: boolean, imageUrl: string) => {
+const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: string, description: string, imageUrl: string) => {
     const title = `${detail.name} · ${typeLabel(detail)} · NZ Topo`
     const tags = [
         `<title>${esc(title)}</title>`,
@@ -277,9 +277,8 @@ const renderHead = (detail: Detail, url: string, canonicalUrl: string, route: st
         `<meta name="twitter:title" content="${esc(detail.name)}">`,
         `<meta name="twitter:description" content="${esc(description)}">`,
         `<meta name="twitter:image" content="${esc(imageUrl)}">`,
-        // A duplicate (canonical points elsewhere) relies on the canonical alone -
-        // Google advises against combining it with noindex.
-        indexed || detail.canonical ? '' : `<meta name="robots" content="noindex, follow">`,
+        // No robots tag: pages left out of the sitemap (thin or out-of-area) are
+        // still indexable, and Google decides whether they're worth serving.
         `<script type="application/ld+json">${jsonLd(detail, url, description)}</script>`,
     ]
     return tags.filter(Boolean).join('\n\t')
@@ -362,7 +361,7 @@ export default async function handler(req: Request, res: ServerResponse) {
         shell,
         // The request's own origin rather than SITE_ORIGIN, so previews (and
         // `vercel dev`) get cards from their own deployment.
-        renderHead(detail, url, canonicalUrl, route, description, detail.indexed, `${origin}/og${ownPath}`),
+        renderHead(detail, url, canonicalUrl, route, description, `${origin}/og${ownPath}`),
         renderBody(detail, route, nearby, localityName),
     )
     send(res, 200, html, { 'Content-Type': 'text/html; charset=utf-8', ...CACHE_HEADERS })
